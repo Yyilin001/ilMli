@@ -1,0 +1,11 @@
+name: im_thumbhash
+description: Pure Dart ThumbHash RGBA encoder and decoder aligned with Evan Wallace / SwiftThumbHash.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  test: ^1.25.0

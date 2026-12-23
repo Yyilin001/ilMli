@@ -1,0 +1,20 @@
+name: im_progressive_reveal
+description: Two-stage progressive pixel reveal math, monotonic progress trackers, and Flutter GLSL FragmentShader widget aligned with iOS ProgressivePixelReveal.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  shaders:
+    - shaders/progressive_pixel_reveal.frag

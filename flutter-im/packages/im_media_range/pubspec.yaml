@@ -1,0 +1,16 @@
+name: im_media_range
+description: Pure Dart 1 MiB SHA-256 block manifest, HTTP Range coalescing, and block-verified media caching aligned with Swift ResourceBlockManifest & MediaRangeCore.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: ^3.0.6
+  im_core:
+    path: ../im_core
+
+dev_dependencies:
+  test: ^1.25.0

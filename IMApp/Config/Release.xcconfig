@@ -1,0 +1,10 @@
+#include "Base.xcconfig"
+
+// Release 保留占位域名，构建脚本 Validate Release Network Configuration 会阻止未配置生产域名直接发布。
+// 打包前请通过 Local.xcconfig 或 xcodebuild 命令行参数注入真实生产域名。
+IM_ACCOUNT_BASE_URL = https:/$()/im.example.com
+IM_GATEWAY_HOST = gateway.im.example.com
+IM_GATEWAY_PORT = 7443
+IM_PUSH_ENVIRONMENT = production
+
+#include? "Local.xcconfig"

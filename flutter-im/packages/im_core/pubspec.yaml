@@ -1,0 +1,11 @@
+name: im_core
+description: Pure Dart domain identifiers, validation rules, binary frame codec, and QR payload contract aligned with Swift IMCore.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dev_dependencies:
+  test: ^1.25.0

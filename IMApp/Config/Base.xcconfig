@@ -1,0 +1,4 @@
+// 共享基础构建配置（iOS / iPadOS / macOS / NotificationServiceExtension 共用）
+// 本地签名与私有服务端地址请放在同目录 Local.xcconfig（已被 .gitignore 忽略）。
+IM_GATEWAY_PORT = 7443
+DEVELOPMENT_TEAM =

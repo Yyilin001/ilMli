@@ -1,0 +1,289 @@
+import IMServerApplication
+import IMServerContracts
+import FluentKit
+import Foundation
+import IMCore
+import IMRealtimeProtocol
+import SQLKit
+
+/// RoomRef-bound operations and trusted invitation coordination share this transaction primitive.
+enum PostgresRoomMembershipStore {
+    /// 在调用方的 PostgreSQL 事务内执行成员变更。
+    ///
+    /// 提交与回滚由调用方负责，包括全部成员、准入、事件与发件箱写入。
+    /// 若把该原语与其他归属操作组合，必须先获取操作锁再获取房间锁。
+    ///
+    /// - Parameters:
+    ///   - sql: 调用方事务使用的数据库连接。
+    ///   - command: 成员变更命令。
+    ///   - identitySnapshot: 控制面提供的身份快照，可为空。
+    ///   - ownerRoute: 已选定的房间归属，可为空。
+    ///   - capacityProfile: 本次命令使用的容量档位。
+    ///   - eventID: 命令幂等标识。
+    ///   - now: 服务端统一授时时刻。
+    /// - Returns: 变更结果。
+    /// - Throws: 归属不符时抛出 ``RoomMembershipStoreError/ownerChanged``；
+    ///   房间或目标不存在、无权限、修订冲突或持久化失败时抛出对应错误。
+    static func change(
+        in sql: any SQLDatabase,
+        command: ChangeRoomMembershipCommand,
+        identitySnapshot: MembershipIdentitySnapshot? = nil,
+        ownerRoute: RoomShardRoute? = nil,
+        activationScope: RoomActivationWriteScope? = nil,
+        capacityProfile: CapacityProfile,
+        eventID: EventID,
+        now: Date,
+        writeOperationLedger: Bool = true
+    ) async throws -> RoomMembershipChangeOutcome {
+        let roomID = try persistenceUUID(command.roomID, invalid: RoomMembershipStoreError.corruptPersistenceState)
+        let actorID = try persistenceUUID(command.actorUserID, invalid: RoomMembershipStoreError.corruptPersistenceState)
+        let targetID = try persistenceUUID(command.targetUserID, invalid: RoomMembershipStoreError.corruptPersistenceState)
+        let operationID = try persistenceUUID(command.operationID, invalid: RoomMembershipStoreError.corruptPersistenceState)
+        let operationLockKey = actorID.uuidString + ":" + operationID.uuidString
+
+        if activationScope != nil {
+            try await setRoomActivationSQLTimeouts(.default, sql: sql)
+        }
+        // 咨询锁会串行化此精确持久化操作键的记录缺失情形。
+        // 哈希碰撞只会增加竞争，不会合并两条操作记录。
+        try await sql.raw("SELECT pg_advisory_xact_lock(hashtextextended(\(bind: operationLockKey), 0))").run()
+        if let activationScope { try await activationScope.require([roomID], sql: sql) }
+        // 先获取操作锁，再获取房间锁，与审批和恢复路径一致。
+        // 即使是成功重放，也要先通过围栏，再读取回执。
+        let fencedRoom: MembershipRoomRow?
+        if activationScope == nil, let ownerRoute {
+            guard let value = try await sql.raw("""
+                SELECT room_shard_id, owner_epoch, room_sequence, membership_revision, capacity_profile_id, capacity_class
+                FROM im.rooms WHERE room_id = \(bind: roomID) FOR NO KEY UPDATE
+                """).first(decoding: MembershipRoomRow.self),
+                  value.roomShardID == ownerRoute.shardID, value.ownerEpoch == ownerRoute.epoch
+            else { throw RoomMembershipStoreError.ownerChanged }
+            fencedRoom = value
+        } else {
+            // 房间本地组合层会在写入事务中校验成员资格。
+            fencedRoom = nil
+        }
+        if writeOperationLedger, let prior = try await sql.raw("""
+            SELECT room_id, target_user_id, action, expected_membership_revision,
+                   resulting_membership_revision, room_sequence, event_id, created_at
+            FROM im.room_membership_operations
+            WHERE actor_user_id = \(bind: actorID) AND operation_id = \(bind: operationID)
+            """).first(decoding: MembershipOperationRow.self) {
+            guard prior.matches(command: command, roomID: roomID, targetID: targetID) else { return .idempotencyConflict }
+            guard postgresTimestampCanEncode(prior.createdAt) else { throw RoomMembershipStoreError.corruptPersistenceState }
+            return .idempotent(try prior.change())
+        }
+        guard postgresTimestampCanEncode(now) else { throw RoomMembershipStoreError.corruptPersistenceState }
+        let actorIsActive = if let identitySnapshot {
+            identitySnapshot.actorIsActive
+        } else {
+            try await sql.raw("SELECT EXISTS (SELECT 1 FROM im.public_user_profiles AS profile WHERE profile.user_id = \(bind: actorID) AND profile.state = 'active' AND NOT EXISTS (SELECT 1 FROM im.account_disables AS disabled WHERE disabled.user_id = profile.user_id)) AS value").first(decoding: MembershipBooleanRow.self)?.value == true
+        }
+        guard actorIsActive else {
+            throw RoomMembershipStoreError.actorNotOwner
+        }
+
+        let room: MembershipRoomRow
+        if let fencedRoom { room = fencedRoom }
+        else {
+            guard let value = try await sql.raw("""
+                SELECT room_shard_id, owner_epoch, room_sequence, membership_revision, capacity_profile_id, capacity_class
+                FROM im.rooms WHERE room_id = \(bind: roomID) FOR NO KEY UPDATE
+                """).first(decoding: MembershipRoomRow.self) else { throw RoomMembershipStoreError.roomNotFound }
+            room = value
+        }
+        guard try await sql.raw("SELECT dissolved_at IS NULL AS value FROM im.rooms WHERE room_id=\(bind: roomID)").first(decoding: MembershipBooleanRow.self)?.value == true else { throw RoomMembershipStoreError.roomNotFound }
+        guard let group = try await sql.raw("""
+            SELECT owner_user_id, title, created_at
+            FROM im.group_rooms WHERE room_id = \(bind: roomID)
+            """).first(decoding: MembershipGroupRow.self) else { throw RoomMembershipStoreError.roomNotFound }
+        guard room.capacityProfileID == capacityProfile.id else { throw RoomMembershipStoreError.corruptPersistenceState }
+        guard try persistenceUnsigned(room.membershipRevision, invalid: RoomMembershipStoreError.corruptPersistenceState) == command.expectedMembershipRevision else {
+            return .revisionConflict(current: try persistenceUnsigned(room.membershipRevision, invalid: RoomMembershipStoreError.corruptPersistenceState))
+        }
+        guard let actor = try await sql.raw("""
+            SELECT user_id, role FROM im.room_memberships
+            WHERE room_id = \(bind: roomID) AND user_id = \(bind: actorID)
+              AND joined_revision <= \(bind: room.membershipRevision)
+              AND (left_revision IS NULL OR left_revision > \(bind: room.membershipRevision))
+            FOR UPDATE
+            """).first(decoding: MembershipTargetRow.self),
+            let actorRole = RoomMembershipRole(rawValue: actor.role)
+        else { throw RoomMembershipStoreError.actorNotOwner }
+        let requiredPermission: GroupPermission = command.action == .add ? .inviteMembers : .removeMembers
+        if actorRole != .owner && !(command.action == .remove && actorID == targetID) {
+            let configuredPermissions = try await resolvedGroupPermissions(roomID: roomID, role: actorRole, sql: sql)
+            guard GroupPermissionDefaults.allows(role: actorRole, permission: requiredPermission, configured: configuredPermissions) else { throw RoomMembershipStoreError.actorNotOwner }
+        }
+        let currentTarget = try await sql.raw("""
+            SELECT user_id, role FROM im.room_memberships
+            WHERE room_id = \(bind: roomID) AND user_id = \(bind: targetID)
+              AND joined_revision <= \(bind: room.membershipRevision)
+              AND (left_revision IS NULL OR left_revision > \(bind: room.membershipRevision))
+            ORDER BY joined_revision DESC LIMIT 1
+            FOR UPDATE
+            """).first(decoding: MembershipTargetRow.self)
+
+        guard let admission = try await sql.raw("""
+            SELECT eligible_member_count
+            FROM im.room_admission WHERE room_id = \(bind: roomID) FOR UPDATE
+            """).first(decoding: MembershipAdmissionRow.self),
+              admission.eligibleMemberCount >= 0
+        else { throw RoomMembershipStoreError.corruptPersistenceState }
+        let nextEligibleCount: Int
+        var resultingCapacityClass = room.capacityClass
+        switch command.action {
+        case .add:
+            let targetIsActive = if let identitySnapshot {
+                identitySnapshot.targetIsActive
+            } else {
+                try await sql.raw("SELECT EXISTS (SELECT 1 FROM im.public_user_profiles AS profile WHERE profile.user_id = \(bind: targetID) AND profile.state = 'active' AND NOT EXISTS (SELECT 1 FROM im.account_disables AS disabled WHERE disabled.user_id = profile.user_id)) AS value").first(decoding: MembershipBooleanRow.self)?.value == true
+            }
+            guard targetIsActive else {
+                throw RoomMembershipStoreError.targetUnavailable
+            }
+            guard currentTarget == nil else { return .targetAlreadyMember }
+            nextEligibleCount = admission.eligibleMemberCount + 1
+            guard let resolvedCapacity = GroupCapacityPolicy().resolvedCapacityClass(
+                current: room.capacityClass,
+                nextMemberCount: nextEligibleCount
+            ) else {
+                return .memberLimitReached
+            }
+            guard nextEligibleCount <= capacityProfile.limits.maxEligibleMembers else {
+                return .rateLimited(retryAfterSeconds: capacityProfile.limits.retryAfterSeconds)
+            }
+            resultingCapacityClass = resolvedCapacity
+        case .remove:
+            guard let currentTarget else { return .targetNotMember }
+            // 结构群主必须先转让所有权，角色投影不能绕过此边界。
+            guard group.ownerUserID != targetID, currentTarget.role != "owner" else { throw RoomMembershipStoreError.actorNotOwner }
+            guard admission.eligibleMemberCount <= capacityProfile.limits.maxEligibleMembers else {
+                return .rateLimited(retryAfterSeconds: capacityProfile.limits.retryAfterSeconds)
+            }
+            nextEligibleCount = max(0, admission.eligibleMemberCount - 1)
+        }
+        guard postgresTimestampCanEncode(group.createdAt),
+              let groupCreatedAtMilliseconds = try? gatewayMilliseconds(group.createdAt)
+        else { throw RoomMembershipStoreError.corruptPersistenceState }
+        guard room.membershipRevision < Int64.max, room.roomSequence < Int64.max else {
+            throw RoomMembershipStoreError.corruptPersistenceState
+        }
+        let nextRevision = room.membershipRevision + 1
+        let nextSequence = room.roomSequence + 1
+        let eventUUID = try persistenceUUID(eventID, invalid: RoomMembershipStoreError.corruptPersistenceState)
+
+        // 以与操作和事件写入相同的精度解码；保持原始 Date 绑定。
+        guard let timestamp = try await sql.raw("""
+            UPDATE im.rooms
+            SET room_sequence = \(bind: nextSequence),
+                membership_revision = \(bind: nextRevision),
+                capacity_class = \(bind: resultingCapacityClass.rawValue)
+            WHERE room_id = \(bind: roomID)
+            RETURNING \(bind: now)::timestamptz AS created_at
+            """).first(decoding: MembershipCommittedTimestampRow.self) else {
+            throw RoomMembershipStoreError.corruptPersistenceState
+        }
+        let createdAtMilliseconds = try gatewayMilliseconds(timestamp.createdAt)
+        try await sql.raw("""
+            UPDATE im.room_admission
+            SET eligible_member_count = \(bind: nextEligibleCount)
+            WHERE room_id = \(bind: roomID)
+            """).run()
+        switch command.action {
+        case .add:
+            try await sql.raw("INSERT INTO im.room_memberships (room_id, user_id, role, joined_revision) VALUES (\(bind: roomID), \(bind: targetID), 'member', \(bind: nextRevision))").run()
+            // 加入前提交的内容对新成员不可见，因此不能计入未读数。
+            // 初始水位也防止从未打开房间的成员把房间日志保留下界固定在零。
+            try await initializeJoinedMemberReadWatermark(
+                roomID: roomID, userID: targetID, now: now, sql: sql
+            )
+        case .remove:
+            try await sql.raw("""
+                UPDATE im.room_memberships SET left_revision = \(bind: nextRevision)
+                WHERE room_id = \(bind: roomID) AND user_id = \(bind: targetID) AND left_revision IS NULL
+                """).run()
+        }
+        var membershipWire = IMGroupMembershipChangedPayload()
+        membershipWire.roomID = roomID.wireBytes
+        membershipWire.action = RealtimeWirePrimitivesCodec.encode(membershipAction: command.action)
+        membershipWire.targetUserID = targetID.wireBytes
+        membershipWire.membershipRevision = try persistenceUnsigned(nextRevision, invalid: RoomMembershipStoreError.corruptPersistenceState)
+        membershipWire.ownerUserID = group.ownerUserID.wireBytes
+        membershipWire.title = group.title
+        membershipWire.capacityClass = RealtimeWirePrimitivesCodec.encode(capacityClass: resultingCapacityClass)
+        membershipWire.createdAtMs = groupCreatedAtMilliseconds
+        membershipWire.roomSequence = try persistenceUnsigned(nextSequence, invalid: RoomMembershipStoreError.corruptPersistenceState)
+        membershipWire.actorUserID = actorID.wireBytes
+        membershipWire.serverCreatedAtMs = createdAtMilliseconds
+        var roomEventPayload = IMRoomEventPayload()
+        roomEventPayload.membershipChanged = membershipWire
+        let roomPayloadBytes = try roomEventPayload.serializedDeterministicData()
+        var personalEventPayload = IMPersonalSyncPayload()
+        personalEventPayload.membershipChanged = membershipWire
+        let personalPayloadBytes = try personalEventPayload.serializedDeterministicData()
+        try await sql.raw("""
+            INSERT INTO im.room_events
+                (event_id, room_id, room_sequence, event_type, actor_user_id, payload, committed_membership_revision, created_at)
+            VALUES (\(bind: eventUUID), \(bind: roomID), \(bind: nextSequence), 'membership_changed', \(bind: actorID),
+                    \(bind: roomPayloadBytes), \(bind: nextRevision), \(bind: now))
+            """).run()
+        // 公共成员变化已写入房间日志；常规变更只给受影响用户发送个人状态，
+        // 当群聊从 standard 升级为 large（<= 501 人）时，一次性给全部活跃成员下发升级后的 membership 状态，
+        // 避免 CDC 因房间已变更为 large 而跳过对原 500 名成员的投递。
+        let promotedToLarge = room.capacityClass == .standard && resultingCapacityClass == .large
+        if promotedToLarge {
+            try await sql.raw("""
+                INSERT INTO im.user_state_event_outbox
+                    (source_event_id, user_id, projection_kind, payload, created_at, next_attempt_at, source_room_id)
+                SELECT e.event_id, m.user_id, 'membership', \(bind: personalPayloadBytes), e.created_at, e.created_at, e.room_id
+                FROM im.room_events e
+                JOIN im.room_memberships m
+                  ON m.room_id = e.room_id AND m.left_revision IS NULL
+                WHERE e.event_id = \(bind: eventUUID)
+                ON CONFLICT (source_event_id, user_id, projection_kind) DO NOTHING
+                """).run()
+        } else {
+            try await sql.raw("""
+                INSERT INTO im.user_state_event_outbox
+                    (source_event_id, user_id, projection_kind, payload, created_at, next_attempt_at, source_room_id)
+                SELECT event_id, \(bind: targetID), 'membership', \(bind: personalPayloadBytes), created_at, created_at, room_id
+                FROM im.room_events WHERE event_id = \(bind: eventUUID)
+                """).run()
+        }
+        if writeOperationLedger {
+        try await sql.raw("""
+            INSERT INTO im.room_membership_operations
+                (actor_user_id, operation_id, room_id, target_user_id, action, expected_membership_revision,
+                 resulting_membership_revision, room_sequence, event_id, created_at)
+            VALUES (\(bind: actorID), \(bind: operationID), \(bind: roomID), \(bind: targetID), \(bind: command.action.rawValue),
+                    \(bind: try persistenceSigned(command.expectedMembershipRevision, invalid: RoomMembershipStoreError.corruptPersistenceState)), \(bind: nextRevision), \(bind: nextSequence), \(bind: eventUUID), \(bind: now))
+            """).run()
+        }
+        return .changed(try .init(roomID: command.roomID, targetUserID: command.targetUserID, action: command.action,
+                                  membershipRevision: persistenceUnsigned(nextRevision, invalid: RoomMembershipStoreError.corruptPersistenceState), roomSequence: persistenceUnsigned(nextSequence, invalid: RoomMembershipStoreError.corruptPersistenceState),
+                                  eventID: eventID, createdAt: timestamp.createdAt))
+    }
+}
+
+private struct MembershipCommittedTimestampRow: Decodable {
+    let createdAt: Date
+    enum CodingKeys: String, CodingKey { case createdAt = "created_at" }
+}
+
+private struct MembershipRoomRow: Decodable { let roomShardID: String; let ownerEpoch: Int64; let roomSequence: Int64; let membershipRevision: Int64; let capacityProfileID: String; let capacityClass: GroupCapacityClass; enum CodingKeys: String, CodingKey { case roomShardID = "room_shard_id", ownerEpoch = "owner_epoch", roomSequence = "room_sequence", membershipRevision = "membership_revision", capacityProfileID = "capacity_profile_id", capacityClass = "capacity_class" } }
+private struct MembershipGroupRow: Decodable { let ownerUserID: UUID; let title: String; let createdAt: Date; enum CodingKeys: String, CodingKey { case ownerUserID = "owner_user_id", title, createdAt = "created_at" } }
+private struct MembershipTargetRow: Decodable { let userID: UUID; let role: String; enum CodingKeys: String, CodingKey { case userID = "user_id", role } }
+private struct MembershipBooleanRow: Decodable { let value: Bool }
+private struct MembershipOperationRow: Decodable {
+    let roomID: UUID; let targetUserID: UUID; let action: String; let expectedMembershipRevision: Int64; let resultingMembershipRevision: Int64; let roomSequence: Int64; let eventID: UUID; let createdAt: Date
+    enum CodingKeys: String, CodingKey { case roomID = "room_id", targetUserID = "target_user_id", action, expectedMembershipRevision = "expected_membership_revision", resultingMembershipRevision = "resulting_membership_revision", roomSequence = "room_sequence", eventID = "event_id", createdAt = "created_at" }
+    func matches(command: ChangeRoomMembershipCommand, roomID: UUID, targetID: UUID) -> Bool { self.roomID == roomID && targetUserID == targetID && action == command.action.rawValue && expectedMembershipRevision == command.expectedRevision.signedValue }
+    func change() throws -> RoomMembershipChange { try .init(roomID: .init(roomID.uuidString), targetUserID: .init(targetUserID.uuidString), action: try .init(rawValue: action).unwrapMembership(), membershipRevision: persistenceUnsigned(resultingMembershipRevision, invalid: RoomMembershipStoreError.corruptPersistenceState), roomSequence: persistenceUnsigned(roomSequence, invalid: RoomMembershipStoreError.corruptPersistenceState), eventID: .init(eventID.uuidString), createdAt: createdAt) }
+}
+private struct MembershipAdmissionRow: Decodable {
+    let eligibleMemberCount: Int
+    enum CodingKeys: String, CodingKey { case eligibleMemberCount = "eligible_member_count" }
+}
+
+private extension Optional where Wrapped == RoomMembershipAction { func unwrapMembership() throws -> Wrapped { guard let self else { throw RoomMembershipStoreError.corruptPersistenceState }; return self } }

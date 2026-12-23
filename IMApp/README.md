@@ -1,0 +1,210 @@
+# IMApp
+
+应用组合根仅注册登录态、账户 HTTPS 入口、
+TLS 会话与本地同步投影。
+
+当前 target 支持 iPhone 与 iPad，最低系统版本为 iOS/iPadOS 18.0。
+[场景配置](Config/IMAppInfo.plist)明确关闭多窗口；iPad 声明支持四个方向，
+分屏、场景重建及真机系统行为仍须实际验收，不能由 iPhone 模拟器结果替代。
+2026-11-01 iPad 定向证据记录群目录导航、
+原生标签/菜单、聊天页标签隐藏与示例发送的三个 UI 用例分批通过；
+另有单条竖屏→横屏→设置页→竖屏返回用例，验证草稿保留和输入控件可操作，并保留整屏截图。
+这些普通字号、离线示例页面结果不代表完整 iPad 或真机验收。
+
+液态玻璃界面采用系统 Tab Bar、工具栏和 `glassEffect` 输入区；列表和消息内容保持语义背景。
+
+## 聊天消息滚动
+
+聊天详情使用 iOS 18 的 `ScrollView`、`LazyVStack` 和 `ScrollPosition`。打开会话时显示最新消息，从搜索进入时定位到目标消息。向上翻阅时暂停跟随，滚动停在距顶部 120 pt 以内会请求上一页，也可以点「加载更早消息」。
+
+输入框悬浮在列表底部，消息可以从圆角玻璃后方滚过。输入区通过消息列表自身的 `safeAreaInset(edge: .bottom, spacing: 0)` 插入。系统根据键盘和输入区的实际位置给滚动内容留出空间。列表末尾没有额外占位。停在最新消息时保持底部滚动锚点，只有用户滚动或显式定位消息才切换跟随状态。阅读历史时保留阅读位置，向下拖动列表可以交互式收起键盘。
+
+历史页在拖动或惯性滚动期间到达时，先暂存新插入的部分。滚动结束后，用仍然可见的消息 ID 和实测位置补偿偏移。这样即使本地时间线窗口同时裁掉尾部消息，也能保留阅读位置。正式消息行只渲染一份，保持原有头像、附件和气泡的行为。
+
+## 消息收藏
+
+在已发送的消息上点「收藏」会保存独立快照。重复收藏会增加一份，聊天气泡不显示星标。「我」或会话列表里的收藏入口都能查看快照正文、当时的发送者和来源名称，以及已保存的附件。离线创建先显示「待同步」，无法保存所选版本时会显示失败原因。删除一份收藏不改变其他副本或原消息。
+
+## 当前可运行链路
+
+- SwiftUI 根状态机：启动时仅恢复 Keychain 设备凭证。
+- 设备专属 Keychain：设备 ID、刷新凭证和本地安装绑定均不进入
+  `UserDefaults`。
+- 本地 SQLite：只有认证成功后才打开。
+- 密码认证：注册或登录会将一次性密码直接交给 HTTPS 账户服务；App
+  不持久化密码。
+- 设备凭证：账户断言必须绑定本机设备 ID，随后才换取访问/刷新凭证。
+- Passkey：底层 ClientKit 仍保留 WebAuthn 构件，但服务端尚未部署完整的
+  challenge、验签和凭据生命周期。Passkey 未纳入当前交付范围，因此 App 不声明
+  关联域能力，也不展示入口；后续启用时须另行完成服务端认证与真机凭据验收。
+
+认证完成后，App 会打开 本地会话列表，并启动 TLS 网关的同步、心跳和
+持久化命令重试。普通私聊通过认证后的精确公开 ID（`@handle`）查询创建；服务端以
+幂等操作返回两人唯一房间，客户端和界面不接收或显示内部 `user_id`。发送和编辑正文的上限为 4096 个 UTF-8 字节，超限时保留草稿。
+客户端先把发送意图写入本地队列，再尝试投递。网络中断或等待服务端时钟时，待发送消息行显示进度，恢复后使用原消息 ID 重试。会话和消息界面只读取 SQLite
+同步投影，不直接读取网络响应。
+
+个人菜单中的“消息接收设置”可关闭非好友消息。该操作与消息发送一样先写入
+独立的本地 social outbox；即使离线退出，也会在下次认证、初始同步或后续同步
+提示到达后补发。远端同步投影才是多设备之间的最终事实来源。
+
+“联系人”页提供好友列表、收到/发出的申请、按精确公开 ID 添加好友、接受、
+拒绝、撤销、删除、屏蔽和从好友资料打开私聊。联系人卡片不使用 UUID：App 只会为
+当前 pending/accepted 关系向账户服务批量读取最多 100 条公开资料，并将资料缓存于
+本地投影。关系命令先持久化再尝试发送；成功 ACK 只表示命令受理，列表仍等待下一次
+用户同步投影确认，离线时则明确显示已安全保存等待重试。
+
+同一页面还提供按精确公开 ID 的“屏蔽/解除屏蔽”。屏蔽命令同样先持久化到
+social outbox；目录查询仍不会向用户透露对方是否屏蔽自己。为了让用户能撤销
+自己已经建立的屏蔽，服务端只允许重新解析该用户已知的准确公开 ID；若目标反向
+屏蔽当前用户，仍与不存在保持相同的不可发现结果。群消息可附带最多 20 个提及
+目标：输入 `@all` 或成员公开 ID，客户端在发送前解析成协议级不透明目标并写入
+消息 outbox，服务端再根据提交瞬间的成员可见性和角色作最终授权。消息 UI 只展示
+“提及人数/所有人”，不展示内部用户 ID。
+
+个人菜单的“后台同步唤醒”默认关闭。用户明确打开后，App 才向系统申请远程通知
+注册，并将仅存在内存中的 APNs token 直接提交给已认证的 账户入口；通知本身不
+含消息、房间或发送者内容，只会触发现有的同步路径。退出登录会尽力撤销服务端端点，
+而该用户的本机偏好会保留，方便下次登录同一账号时重新申请系统 token。
+
+这仍不是发布完成状态：真实设备双端到端回归、Push-enabled App ID /
+provisioning profile 与真实 APNs 凭据，以及生产媒体与扫描器的部署验收仍未完成。服务端已有
+OSS 与 ClamAV 适配；本地文件系统 provider 和 EICAR 无害扫描夹具限显式测试模式，
+用于验证上传、扫描、下载和清理合同，不能替代真实引擎验收。公开身份显示本身
+已经可用：私聊列表和详情会使用服务端投影的对端显示名，群成员页只通过已授权、按需的
+成员目录显示公开 ID 与显示名，不会把群成员资料扩散为 roster 同步。仍缺的是这条体验在
+两台真机离线/重连场景下的端到端及无障碍人工验收。本机双安装回归会通过真实认证命令创建
+仅自己的随机群聊、打开并关闭成员页后返回会话列表；普通群聊的成员分页、角色受限
+成员增删、@ 提及、1 小时禁言和带审计原因的管理员移除均已接入 的持久化命令与同步
+投影。禁言/审计移除与普通成员变更使用各自独立 outbox，网络中断会保留相同操作并在连接
+恢复后重放；服务端仍是角色和目标资格的最终授权方。
+
+## 会话状态边界
+
+详情页持有独立的 [在线与输入状态 Store](IMApp/Features/Chat/Shared/ConversationActivityStore.swift) 和
+[群消息已读名单 Store](IMApp/Features/Chat/Shared/GroupReadReceiptStore.swift)，视图直接观察各自状态。
+前者管理本页订阅消费者、输入租约和远端到期任务；页面观察任务退出时释放自己的共享订阅，
+线路订阅仍由 `RoomSubscriptionCoordinator` 统一持有，不影响其他订阅消费者。
+后者持有分页游标、请求身份和取消中的读取；切换消息或刷新先等待旧读取结束，再启动新请求，
+迟到结果不能覆盖新名单，已读成员窗口继续限制在 1,000 人。
+群公告、权限恢复、成员目录及管理确认统一由
+[群管理 Store](IMApp/Features/Groups/Management/GroupManagementStore.swift)持有，群页面直接观察同一份权限与成员基线。
+群信息读取有独立的代次，时间线刷新不能废弃正在读取的权限；群信息失败只显示群管理反馈，
+不把可用的消息时间线标为失败。公告提交后只刷新群信息，不重新读取时间线。
+普通消息操作与群置顶共享[在途操作状态](IMApp/Features/Chat/Shared/ConversationMessageActionActivity.swift)，
+保持同一消息的互斥边界。持久操作仍由账户服务拥有，页面退出只停止观察。
+[输入与发送 Store](IMApp/Features/Chat/ChatRoom/ConversationComposerStore.swift) 独立持有草稿、回复、提及、
+附件选择以及发送进度观察。附件草稿通过页面独立任务恢复；发送前恢复草稿后再次检查导入状态，
+防止等待期间新开始的导入被跳过。发送权限读取采用独立代次，失败保留已确认限制并显示输入区反馈，
+不影响消息时间线。详情页只协调文本提交后的投影刷新；持久发送和文件交接仍由账户服务负责。
+[运行组装](IMApp/App/AppRealtimeRuntime.swift)的主体是持有不可变服务引用的组合根，
+同文件中的操作适配器和连接覆盖状态各有自己的类型；账户运行任务由 runtime 管理。
+连接的策略恢复、消息恢复、覆盖状态、发布设置和设备进度循环由
+`DefaultClientRuntimeActivity` 统一运行：任一循环失败会取消其余循环并等待收尾，
+再把原错误交给连接 runtime；正常结束的取消流也保留取消语义。
+[本地同步存储](../IMClientKit/Sources/IMClientKit/GRDBLocalSyncStore.swift)保留单个 actor
+和权威数据库事务，使投影、同步水位与待确认回执一起提交；命令仓储已按领域分成 actor 扩展，
+派生搜索索引使用独立数据库。后续维护按这些所有权与事务边界划分；账户生命周期的完整故障
+验收另行记录，文件行数不作为拆分或验收依据。
+
+## 本地开发
+
+单元测试和离线 UI 测试入口为 `Scripts/verify_unit_tests.sh`、`Scripts/verify_ui_tests.sh`。
+默认选择已安装的 iPhone 17 模拟器，并使用本地 ad-hoc 签名运行；不固定到某个旧运行时。
+Swift Testing 的定向用例标识须包含完整函数签名，例如
+`'IMAppTests/ConversationStoreTests/clearAnnouncementKeepsRevision()'`；有参数的用例须带参数标签。
+单元测试脚本读取结果包确认实际通过数量，零匹配或全部跳过不会报告通过。
+默认结果包保留在仓库 `build/test-results/`，也可通过 `IMAPP_UNIT_TEST_RESULT_BUNDLE` 指定新路径。
+CI 或指定设备验证应通过 `IMAPP_UNIT_TEST_DESTINATION` / `IMAPP_UI_TEST_DESTINATION`
+明确设置 OS 或 UDID。无参数时运行对应 target，传入一个或多个测试标识可只运行受影响用例：
+
+```sh
+IMAPP_UNIT_TEST_DESTINATION='platform=iOS Simulator,id=<SIMULATOR_UDID>' \
+  bash IMApp/Scripts/verify_unit_tests.sh \
+  'IMAppTests/ProfileAvatarPipelineTests/oldDecodeDoesNotBorrowRenewal()'
+```
+
+客户端直接使用 Xcode 在 macOS 上运行。账户服务、数据库和本地 HTTPS
+代理使用隔离 Docker 栈：
+
+```sh
+bash infra/scripts/run_local_account_stack.sh
+
+# 对本地 HTTPS、账户、私聊投递和运维边界运行黑盒回归
+bash infra/scripts/verify_local_account_stack.sh
+```
+
+该脚本会：
+
+- 创建被 Git 忽略的 `infra/.env.local`，其中是仅本机使用的随机密钥；
+- 启动 PostgreSQL、仅监听容器回环地址的账户服务、TLS 网关，以及 Nginx；
+- 仅向 macOS 发布 `https://localhost:8443`（账户 HTTPS）和
+  `localhost:7443`（TLS 网关），不会发布数据库、指标或账户服务的
+  内部 HTTP 端口；
+- 输出 `infra/local-ca/root.crt`。首次使用或从旧代理迁移后，将该证书导入所选模拟器并
+  启用完全信任，否则 URLSession 会正确拒绝本地 HTTPS 证书。
+- 回归脚本会让两个独立临时账号经 HTTPS 取得设备凭据，并在网关容器内完成真实
+  TLS 1.3 / Protobuf 认证：发送端打开私聊并接受一条消息，接收端通过 `SyncPull`
+  观察到同一消息。它不会打印或持久化凭据或身份。
+- 该回归先验证网关实际提供的 TLS 证书。若本地证书过期，开发脚本使用保留的开发 CA 重新签发证书，再重建 Nginx 和网关加载证书。
+- 本地脚本会忽略终端中意外遗留的 `IM_*` 环境变量，始终以受限权限的
+  `infra/.env.local` 为 Compose 的唯一 配置来源；可用
+  `bash infra/scripts/test_local_compose_env_precedence.sh` 做无副作用验证。
+
+Debug 默认配置已经是：
+
+```text
+IM_ACCOUNT_BASE_URL=https://localhost:8443
+IM_GATEWAY_HOST=localhost
+IM_GATEWAY_PORT=7443
+```
+
+若用户在设备受保护数据暂不可用时退出登录，App 会持久记录**不含凭据或账号信息**的删除意图，
+阻止待删除会话在下次启动时恢复；待设备解锁后切回前台或点击“重试”，才完成 Keychain 凭据删除。
+
+停止本地栈时使用脚本输出的 `docker compose ... down` 命令。数据库卷会被
+保留，便于重复运行，但再次启动时必须仍满足当前 schema contract；空白、结构漂移
+或含非当前 ledger 的卷会被拒绝，并输出明确的 `down --volumes` 重建命令。主动清空
+本地账户数据也使用该命令；不要把它用于任何非本地环境。
+本地启动脚本会在开始前、成功构建后以及构建失败退出时，清理带 本地构建阶段
+标签且未被引用的 Docker 镜像，以防 classic builder 的临时编译层耗尽 Docker
+磁盘；它不会删除已标记镜像、容器或卷，也不会掩盖原始构建失败。
+
+## 发布配置
+
+`Config/IMAppInfo.plist` 从 Xcode build settings 读取：
+
+- `IMAccountBaseURL` / `IM_ACCOUNT_BASE_URL`
+- `IMGatewayHost` / `IM_GATEWAY_HOST`
+- `IMGatewayPort` / `IM_GATEWAY_PORT`
+- `IMPushEnvironment` / `IM_PUSH_ENVIRONMENT`
+
+Release 校验要求账户入口为真实 HTTPS 域名（默认 443），且 Push 环境必须为
+`production`；占位域名、裸 IP、localhost、
+明文 HTTP 和未解析的构建变量都会失败。`Config/IMApp.entitlements` 也会请求
+`aps-environment`，因此真实设备签名必须使用启用 Push 的 App ID 和描述文件。自检：
+
+```sh
+IMAPP_NETWORK_CONFIG_SELF_TEST=true \
+  bash IMApp/Scripts/validate_network_configuration.sh
+```
+
+## 验证
+
+```sh
+# ClientKit 的编译与测试目标
+xcrun --toolchain XcodeDefault swift build --build-tests \
+  --package-path IMClientKit --jobs 4
+
+# 不启动模拟器，只构建 App、单元测试与 UI 测试 bundle
+bash IMApp/Scripts/verify_generic_simulator_build.sh
+
+# Core + Server + disposable PostgreSQL 的隔离回归
+docker compose -f infra/docker-compose.isolated-tests.yml \
+  run --rm --build swift-tests
+```
+
+发布前还必须完成账户服务 HTTPS/限流部署、真实设备端到端回归，以及推送和媒体
+链路的部署验收。当前密码与恢复码交付不以启用 Passkey 为前提。完整证据见
+[`infra/docs/implementation-status.md`](../infra/docs/implementation-status.md)；组件
+边界与真实投递链路见 [`docs/current-system-map.md`](../docs/current-system-map.md)。

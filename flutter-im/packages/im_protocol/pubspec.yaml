@@ -1,0 +1,17 @@
+name: im_protocol
+description: Pure Dart generated Protobuf models, protocol version, server environment, and HTTP route policy registry aligned with Protocol/ and IMClientKit.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  fixnum: ^1.1.1
+  im_core:
+    path: ../im_core
+  protobuf: ^6.1.0
+
+dev_dependencies:
+  test: ^1.25.0

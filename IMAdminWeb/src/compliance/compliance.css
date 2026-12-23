@@ -1,0 +1,233 @@
+.case-heading,
+.case-filter,
+.ticket-capabilities,
+.result-meta,
+.hold-row,
+.message-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.case-heading,
+.result-meta,
+.hold-row {
+  justify-content: space-between;
+}
+.case-heading {
+  margin-bottom: 22px;
+}
+.case-heading h2.ant-typography {
+  margin: 0 0 6px;
+  font-size: 26px;
+}
+.case-heading .ant-tag {
+  vertical-align: middle;
+}
+.case-filter {
+  padding: 20px;
+  gap: 9px;
+  align-items: flex-start;
+}
+.case-filter .ant-form-item {
+  margin-bottom: 0;
+  flex: 1;
+  max-width: 420px;
+}
+.case-filter .ant-btn:last-child:not(:nth-child(2)) {
+  margin-left: auto;
+}
+.compliance-center,
+.scope-details .ant-descriptions-item-content,
+.review-scope {
+  overflow-wrap: anywhere;
+}
+.case-reference .secondary,
+.case-entry .secondary,
+.hold-row .secondary,
+.result-meta .secondary,
+.audit-scope {
+  font-size: 13px;
+  margin-top: 5px;
+}
+.case-range span {
+  white-space: nowrap;
+  display: inline-block;
+}
+.case-back.ant-btn {
+  margin: -7px 0 14px -12px;
+  color: var(--secondary);
+}
+.case-section {
+  margin-top: 20px;
+}
+.scope-details .ant-descriptions-item-label {
+  white-space: nowrap;
+}
+.scope-details .ant-descriptions-item-content {
+  white-space: pre-wrap;
+}
+.ticket-form.ant-form {
+  margin-top: 18px;
+}
+.ticket-columns {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ticket-columns .ant-form-item {
+  min-width: 0;
+}
+.ticket-form .ant-form-item {
+  margin-bottom: 14px;
+}
+.ticket-form .ant-form-item:has(textarea) {
+  margin-bottom: 22px;
+}
+.ticket-capabilities .ant-form-item {
+  margin: 0;
+}
+.ticket-capabilities {
+  margin-bottom: 10px;
+}
+.review-scope {
+  background: var(--bg);
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  line-height: 1.95;
+}
+.message-query {
+  align-items: flex-start;
+}
+.message-query .ant-form-item {
+  flex: 1 1 165px;
+  min-width: 132px;
+  margin-bottom: 18px;
+}
+.message-query .ant-form-item:first-child {
+  flex-basis: 216px;
+}
+.message-query .ant-btn {
+  margin-top: 30px;
+}
+.message-results > .result-meta {
+  margin-bottom: 16px;
+}
+.message-results > .result-meta .secondary {
+  margin-top: 0;
+}
+.case-entry {
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.case-entry + .case-entry {
+  margin-top: 12px;
+}
+.case-entry.context-target {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.message-history {
+  margin-top: 16px;
+}
+.message-history summary {
+  color: var(--accent);
+  cursor: pointer;
+}
+.message-history > div {
+  margin-top: 10px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border-radius: 8px;
+}
+.entry-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 14px 0;
+  unicode-bidi: plaintext;
+}
+.entry-actions {
+  margin-top: 8px;
+}
+.entry-actions .ant-btn-link {
+  padding-inline: 0;
+  margin-right: 10px;
+}
+.compact-log,
+.hold-row > div,
+.audit-scope {
+  display: grid;
+  gap: 6px;
+}
+.hold-row + .hold-row {
+  border-top: 1px solid var(--border);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+@media (max-width: 700px) {
+  .case-heading h2.ant-typography {
+    font-size: 22px;
+  }
+  .case-heading {
+    margin-bottom: 18px;
+  }
+  .case-filter {
+    padding: 14px;
+    gap: 8px;
+  }
+  .ticket-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ticket-capabilities {
+    gap: 6px 12px;
+  }
+  .message-query {
+    gap: 0 10px;
+  }
+  .message-query .ant-form-item,
+  .message-query .ant-form-item:first-child {
+    flex-basis: calc(50% - 5px);
+  }
+  .message-query .ant-btn {
+    margin: 0 0 16px;
+    width: 100%;
+  }
+  .scope-details .ant-descriptions-item-label {
+    width: 112px;
+  }
+  .compliance-center .ant-card .ant-card-body {
+    padding: 16px;
+  }
+  .compliance-center .data-card .ant-card-body {
+    padding: 0;
+  }
+  .compliance-center .ant-card .ant-card-head {
+    padding: 0 16px;
+  }
+  .case-entry {
+    padding: 14px;
+  }
+  .entry-actions {
+    gap: 5px !important;
+  }
+  .entry-actions .ant-btn-link {
+    margin-right: 4px;
+  }
+}
+@media print {
+  .compliance-center {
+    display: none;
+  }
+}
+.scope-details .ant-tag {
+  white-space: normal;
+}
+.case-section .case-filter {
+  padding-inline: 0;
+}

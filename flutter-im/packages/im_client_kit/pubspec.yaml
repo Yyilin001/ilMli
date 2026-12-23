@@ -1,0 +1,28 @@
+name: im_client_kit
+description: Pure Dart IM client SDK — HTTP policy transport, password/device auth, TLS realtime client, SQLite WAL local store, media cache, and call coordinator.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  crypto: ^3.0.6
+  fixnum: ^1.1.1
+  im_compression:
+    path: ../im_compression
+  im_core:
+    path: ../im_core
+  im_media_range:
+    path: ../im_media_range
+  im_message_search:
+    path: ../im_message_search
+  im_protocol:
+    path: ../im_protocol
+  im_thumbhash:
+    path: ../im_thumbhash
+  sqlite3: ^2.9.0
+
+dev_dependencies:
+  test: ^1.25.0

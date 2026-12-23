@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Exercise the documentation gate with contradictory copies of current sources."""
+
+import pathlib
+import re
+import tempfile
+import unittest
+
+from check_protocol_documentation import check
+
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PROTOCOL = "Protocol/im_realtime/protocol_version.txt"
+STATUS = "infra/docs/implementation-status.md"
+SCHEMA = "infra/sql/schema.sql"
+READINESS = "IMServer/Sources/IMServerInfrastructure/SchemaReadiness.swift"
+SHELL_CONTRACT = "infra/scripts/current_schema_contract.sql"
+
+
+class CurrentDocumentationTests(unittest.TestCase):
+    def test_current_contracts_match(self):
+        check(ROOT)
+
+    def assert_rejected(self, path, replacement, error):
+        with tempfile.TemporaryDirectory(prefix="im-documentation-") as directory:
+            root = pathlib.Path(directory)
+            for name in (PROTOCOL, STATUS, SCHEMA, READINESS, SHELL_CONTRACT):
+                source = (ROOT / name).read_text()
+                if name == path:
+                    changed = replacement(source)
+                    self.assertNotEqual(source, changed, "mutation must change its fixture")
+                    source = changed
+                destination = root / name
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_text(source)
+            with self.assertRaisesRegex(ValueError, error):
+                check(root)
+
+    def test_protocol_and_schema_drift_is_rejected(self):
+        next_schema = lambda source: re.sub(
+            r"im-current-(\d+)", lambda match: f"im-current-{int(match[1]) + 1}", source)
+        cases = (
+            (PROTOCOL, lambda source: str(int(source) + 1), "protocol claims"),
+            (STATUS, lambda source: source + "\n当前 schema current999999\n", "schema claims"),
+            (SCHEMA, next_schema, "schema.sql IDs"),
+            (READINESS, next_schema, "schema.sql IDs"),
+            (SHELL_CONTRACT, next_schema, "shell schema contract IDs"),
+            (SHELL_CONTRACT, lambda source: re.sub(r"im-current-\d+", "unversioned", source), "shell schema contract IDs"),
+            (SHELL_CONTRACT, lambda source: source + "\n-- im-current-999999\n", "shell schema contract IDs"),
+        )
+        for path, replacement, error in cases:
+            with self.subTest(path=path):
+                self.assert_rejected(path, replacement, error)
+
+
+if __name__ == "__main__":
+    unittest.main()

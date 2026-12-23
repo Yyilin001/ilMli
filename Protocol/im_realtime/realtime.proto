@@ -1,0 +1,1871 @@
+syntax = "proto3";
+
+package im.realtime;
+
+option swift_prefix = "IM";
+option java_package = "com.composeim.protocol.generated";
+option java_multiple_files = true;
+
+// Every field below belongs to the current binary protocol contract.
+// All 128-bit UUIDs are encoded as 16-byte RFC 4122 big-endian `bytes`,
+// all SHA-256 digests are encoded as 32-byte raw `bytes`, and all room/personal
+// sync payloads are strongly typed Protobuf messages without embedded JSON.
+message Envelope {
+  uint64 request_id = 1;
+  uint32 protocol_version = 2;
+
+  oneof body {
+    DeviceRoomProgressReport device_room_progress_report = 131;
+    DeviceRoomProgressRecorded device_room_progress_recorded = 132;
+    RealtimeCoverage realtime_coverage = 130;
+    MessageSendOperation message_send_operation = 127;
+    MessageSendOperationRecover message_send_operation_recover = 128;
+    MessageSendOperationResult message_send_operation_result = 129;
+    PresencePublicationControl presence_publication_control = 125;
+    PresencePublicationControlled presence_publication_controlled = 126;
+    ClientHello client_hello = 10;
+    ServerHello server_hello = 11;
+    Authenticate authenticate = 12;
+    Authenticated authenticated = 13;
+    Heartbeat heartbeat = 14;
+    HeartbeatAck heartbeat_ack = 15;
+    MessageAccepted message_accepted = 21;
+    MembershipChanged membership_changed = 23;
+    MessageWithdrawn message_withdrawn = 25;
+    MessageEdited message_edited = 29;
+    SyncPull sync_pull = 30;
+    SyncBatch sync_batch = 31;
+    SyncAck sync_ack = 32;
+    ResetRequired reset_required = 33;
+    SnapshotAck snapshot_ack = 34;
+    Acknowledged acknowledged = 35;
+    SyncSnapshot sync_snapshot = 36;
+    SnapshotManifest snapshot_manifest = 37;
+    SnapshotPagePull snapshot_page_pull = 38;
+    SnapshotPage snapshot_page = 39;
+    SyncAvailable sync_available = 40;
+    RecordReadReceipt record_read_receipt = 41;
+    ReadReceiptRecorded read_receipt_recorded = 42;
+    StrangerMessagePermissionSet stranger_message_permission_set = 46;
+    RelationshipChanged relationship_changed = 48;
+    UserBlockChanged user_block_changed = 50;
+    MemberMuted member_muted = 54;
+    MemberRemovedByModerator member_removed_by_moderator = 56;
+    ListRoomMembers list_room_members = 59;
+    RoomMembersPage room_members_page = 60;
+    GroupEventPullBatch group_event_pull_batch = 139;
+    GroupEventPageBatch group_event_page_batch = 140;
+    GroupEventTailPull group_event_tail_pull = 141;
+    GroupEventTailPage group_event_tail_page = 142;
+    GroupEventPull group_event_pull = 61;
+    GroupEventPage group_event_page = 62;
+    GroupEventSubscribe group_event_subscribe = 63;
+    GroupEventSubscribed group_event_subscribed = 64;
+    GroupEventUnsubscribe group_event_unsubscribe = 65;
+    // Server initiated, request_id = 0. Non-authoritative wake with optional
+    // contiguous live room events.
+    GroupEventAvailable group_event_available = 66;
+    UserAddPermissionSet user_add_permission_set = 75;
+    ReadReceiptPreferencesSet read_receipt_preferences_set = 77;
+    ListReadReceiptReaders list_read_receipt_readers = 78;
+    ReadReceiptReadersPage read_receipt_readers_page = 79;
+    LiveActivityPreferencesSet live_activity_preferences_set = 81;
+    SubscribePresence subscribe_presence = 82;
+    PresenceSubscribed presence_subscribed = 83;
+    UnsubscribePresence unsubscribe_presence = 84;
+    SubscribeTyping subscribe_typing = 85;
+    UnsubscribeTyping unsubscribe_typing = 86;
+    SetTypingState set_typing_state = 87;
+    TypingStateChanged typing_state_changed = 88;
+    PresenceChanged presence_changed = 89;
+    Error error = 90;
+    GetLiveActivityPreferences get_live_activity_preferences = 91;
+    LiveActivityPreferences live_activity_preferences = 92;
+    SetConversationState set_conversation_state = 93;
+    ConversationStateSet conversation_state_set = 94;
+    PinnedMessageChanged pinned_message_changed = 98;
+    GroupAnnouncementChanged group_announcement_changed = 100;
+    GroupRolePermissionsChanged group_role_permissions_changed = 102;
+    GroupMemberRoleChanged group_member_role_changed = 104;
+    GetGroupRolePolicyBaseline get_group_role_policy_baseline = 107;
+    GroupRolePolicyBaseline group_role_policy_baseline = 108;
+    UserRoomDirectoryList user_room_directory_list = 111;
+    UserRoomDirectoryPage user_room_directory_page = 112;
+    RoomSyncStateBatch room_sync_state_batch = 113;
+    RoomSyncStateBatchResult room_sync_state_batch_result = 114;
+    AccountRoomChangesStart account_room_changes_start = 115;
+    AccountRoomChangesReady account_room_changes_ready = 116;
+    AccountRoomResyncRequired account_room_resync_required = 118;
+    RoomLatestVisibleBatch room_latest_visible_batch = 119;
+    RoomLatestVisibleBatchResult room_latest_visible_batch_result = 120;
+    // Optional, recipient-specific, ephemeral supplement; never a message ACK.
+    AuthorPresentationDelta author_presentation_delta = 121;
+    AuthorPresentationEnd author_presentation_end = 122;
+    AuthorPresentationEnded author_presentation_ended = 123;
+    PersonalPreferenceReceipt personal_preference_receipt = 124;
+    AuthorPresentationReceipt author_presentation_receipt = 133;
+    AuthorPresentationReceipt author_presentation_receipted = 134;
+    AuthorPresentationInterests author_presentation_interests = 135;
+    AuthorPresentationInterests author_presentation_interests_received = 136;
+    AuthorPresentationStart author_presentation_start = 137;
+    AuthorPresentationStart author_presentation_started = 138;
+    // Realtime 1v1 & future group audio/video call signaling (150..169)
+    CallCreate call_create = 150;
+    CallCreated call_created = 151;
+    // Server initiated, request_id = 0.
+    CallIncoming call_incoming = 152;
+    CallAccept call_accept = 153;
+    CallAccepted call_accepted = 154;
+    CallReject call_reject = 155;
+    CallCancel call_cancel = 156;
+    CallHangup call_hangup = 157;
+    // Server initiated, request_id = 0.
+    CallEnded call_ended = 158;
+    // Server initiated, request_id = 0. Dismisses ringing on sibling devices.
+    CallDismissed call_dismissed = 159;
+    CallMediaUpgradeRequest call_media_upgrade_request = 160;
+    // Server initiated, request_id = 0.
+    CallMediaUpgradeRequested call_media_upgrade_requested = 161;
+    CallMediaUpgradeRespond call_media_upgrade_respond = 162;
+    // Server initiated, request_id = 0.
+    CallMediaUpgradeResponded call_media_upgrade_responded = 163;
+    CallMediaDowngrade call_media_downgrade = 164;
+    // Server initiated, request_id = 0.
+    CallMediaDowngraded call_media_downgraded = 165;
+    CallRenewMediaGrant call_renew_media_grant = 166;
+    CallMediaGrantRenewed call_media_grant_renewed = 167;
+    CallSyncActive call_sync_active = 168;
+    CallActiveState call_active_state = 169;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Shared Domain Enumerations
+// ---------------------------------------------------------------------------
+
+enum FrameCompression {
+  FRAME_COMPRESSION_UNSPECIFIED = 0;
+  FRAME_COMPRESSION_ZLIB = 1;
+}
+
+enum RoomKind {
+  ROOM_KIND_UNSPECIFIED = 0;
+  ROOM_KIND_DIRECT = 1;
+  ROOM_KIND_GROUP = 2;
+}
+
+enum GroupCapacityClass {
+  GROUP_CAPACITY_CLASS_UNSPECIFIED = 0;
+  GROUP_CAPACITY_CLASS_STANDARD = 1;
+  GROUP_CAPACITY_CLASS_LARGE = 2;
+}
+
+enum RoomMembershipRole {
+  ROOM_MEMBERSHIP_ROLE_UNSPECIFIED = 0;
+  ROOM_MEMBERSHIP_ROLE_OWNER = 1;
+  ROOM_MEMBERSHIP_ROLE_ADMIN = 2;
+  ROOM_MEMBERSHIP_ROLE_MEMBER = 3;
+}
+
+enum GroupPermissionKind {
+  GROUP_PERMISSION_KIND_UNSPECIFIED = 0;
+  GROUP_PERMISSION_KIND_SEND_MESSAGES = 1;
+  GROUP_PERMISSION_KIND_INVITE_MEMBERS = 2;
+  GROUP_PERMISSION_KIND_REMOVE_MEMBERS = 3;
+  GROUP_PERMISSION_KIND_CHANGE_MEMBER_ROLES = 4;
+  GROUP_PERMISSION_KIND_PIN_MESSAGES = 5;
+  GROUP_PERMISSION_KIND_MANAGE_ANNOUNCEMENTS = 6;
+  GROUP_PERMISSION_KIND_MODERATE_MESSAGES = 7;
+  GROUP_PERMISSION_KIND_MUTE_MEMBERS = 8;
+}
+
+enum MembershipChangeAction {
+  MEMBERSHIP_CHANGE_ACTION_UNSPECIFIED = 0;
+  MEMBERSHIP_CHANGE_ACTION_ADD = 1;
+  MEMBERSHIP_CHANGE_ACTION_REMOVE = 2;
+}
+
+enum MessageEntityKind {
+  MESSAGE_ENTITY_KIND_UNSPECIFIED = 0;
+  MESSAGE_ENTITY_KIND_BOLD = 1;
+  MESSAGE_ENTITY_KIND_ITALIC = 2;
+  MESSAGE_ENTITY_KIND_UNDERLINE = 3;
+  MESSAGE_ENTITY_KIND_STRIKETHROUGH = 4;
+  MESSAGE_ENTITY_KIND_SPOILER = 5;
+  MESSAGE_ENTITY_KIND_CODE = 6;
+  MESSAGE_ENTITY_KIND_PREFORMATTED = 7;
+  MESSAGE_ENTITY_KIND_LINK = 8;
+}
+
+enum MediaKind {
+  MEDIA_KIND_UNSPECIFIED = 0;
+  MEDIA_KIND_IMAGE = 1;
+  MEDIA_KIND_ANIMATED_IMAGE = 2;
+  MEDIA_KIND_VIDEO = 3;
+  MEDIA_KIND_AUDIO = 4;
+  MEDIA_KIND_FILE = 5;
+}
+
+enum ResourceLifecycleState {
+  RESOURCE_LIFECYCLE_STATE_UNSPECIFIED = 0;
+  RESOURCE_LIFECYCLE_STATE_PENDING = 1;
+  RESOURCE_LIFECYCLE_STATE_VERIFYING = 2;
+  RESOURCE_LIFECYCLE_STATE_SCANNING = 3;
+  RESOURCE_LIFECYCLE_STATE_PROCESSING = 4;
+  RESOURCE_LIFECYCLE_STATE_READY = 5;
+  RESOURCE_LIFECYCLE_STATE_REJECTED = 6;
+  RESOURCE_LIFECYCLE_STATE_DELETION_PENDING = 7;
+  RESOURCE_LIFECYCLE_STATE_DELETED = 8;
+}
+
+enum AccountDisplayKind {
+  ACCOUNT_DISPLAY_KIND_UNSPECIFIED = 0;
+  ACCOUNT_DISPLAY_KIND_REGULAR = 1;
+  ACCOUNT_DISPLAY_KIND_SYSTEM = 2;
+  ACCOUNT_DISPLAY_KIND_CUSTOMER_SUPPORT = 3;
+}
+
+enum ProfileVisibilityState {
+  PROFILE_VISIBILITY_STATE_UNSPECIFIED = 0;
+  PROFILE_VISIBILITY_STATE_ACTIVE = 1;
+  PROFILE_VISIBILITY_STATE_DELETED = 2;
+  PROFILE_VISIBILITY_STATE_SUSPENDED = 3;
+  PROFILE_VISIBILITY_STATE_HIDDEN = 4;
+}
+
+enum StrangerMessagePermission {
+  STRANGER_MESSAGE_PERMISSION_UNSPECIFIED = 0;
+  STRANGER_MESSAGE_PERMISSION_ALLOW = 1;
+  STRANGER_MESSAGE_PERMISSION_DENY = 2;
+}
+
+enum UserAddPermission {
+  USER_ADD_PERMISSION_UNSPECIFIED = 0;
+  USER_ADD_PERMISSION_ALLOW = 1;
+  USER_ADD_PERMISSION_DENY = 2;
+}
+
+enum RelationshipAction {
+  RELATIONSHIP_ACTION_UNSPECIFIED = 0;
+  RELATIONSHIP_ACTION_REQUEST = 1;
+  RELATIONSHIP_ACTION_ACCEPT = 2;
+  RELATIONSHIP_ACTION_REJECT = 3;
+  RELATIONSHIP_ACTION_REMOVE = 4;
+}
+
+enum RelationshipState {
+  RELATIONSHIP_STATE_UNSPECIFIED = 0;
+  RELATIONSHIP_STATE_NONE = 1;
+  RELATIONSHIP_STATE_PENDING = 2;
+  RELATIONSHIP_STATE_ACCEPTED = 3;
+}
+
+enum UserBlockAction {
+  USER_BLOCK_ACTION_UNSPECIFIED = 0;
+  USER_BLOCK_ACTION_BLOCK = 1;
+  USER_BLOCK_ACTION_UNBLOCK = 2;
+}
+
+enum RoomMessageTombstoneKind {
+  ROOM_MESSAGE_TOMBSTONE_KIND_UNSPECIFIED = 0;
+  ROOM_MESSAGE_TOMBSTONE_KIND_WITHDRAWN = 1;
+  ROOM_MESSAGE_TOMBSTONE_KIND_REDACTED = 2;
+}
+
+enum TimelineActivityKind {
+  TIMELINE_ACTIVITY_KIND_UNSPECIFIED = 0;
+  TIMELINE_ACTIVITY_KIND_DIRECT_MESSAGE_RESTRICTED = 1;
+  TIMELINE_ACTIVITY_KIND_SYSTEM_ACCOUNT_READ_ONLY = 2;
+}
+
+// Alphabetical 1..17 mapping of SnapshotProjectionKey.projectionKind values.
+enum SnapshotProjectionKind {
+  SNAPSHOT_PROJECTION_KIND_UNSPECIFIED = 0;
+  SNAPSHOT_PROJECTION_KIND_CONTACT_ALIAS = 1;
+  SNAPSHOT_PROJECTION_KIND_CONVERSATION_STATE = 2;
+  SNAPSHOT_PROJECTION_KIND_DIRECT_READ_RECEIPT = 3;
+  SNAPSHOT_PROJECTION_KIND_DIRECT_ROOM_PROFILE = 4;
+  SNAPSHOT_PROJECTION_KIND_DIRECT_SENDING_CAPABILITY = 5;
+  SNAPSHOT_PROJECTION_KIND_FAVORITE_SNAPSHOT = 6;
+  SNAPSHOT_PROJECTION_KIND_LIVE_ACTIVITY_PREFERENCES = 7;
+  SNAPSHOT_PROJECTION_KIND_OWN_READ_WATERMARK = 8;
+  SNAPSHOT_PROJECTION_KIND_PROFILE_INVALIDATION = 9;
+  SNAPSHOT_PROJECTION_KIND_READ_RECEIPT_PREFERENCES = 10;
+  SNAPSHOT_PROJECTION_KIND_RELATIONSHIP = 11;
+  SNAPSHOT_PROJECTION_KIND_ROOM = 12;
+  SNAPSHOT_PROJECTION_KIND_ROOM_HEAD = 13;
+  SNAPSHOT_PROJECTION_KIND_STRANGER_MESSAGE_PERMISSION = 14;
+  SNAPSHOT_PROJECTION_KIND_TIMELINE_ACTIVITY = 15;
+  SNAPSHOT_PROJECTION_KIND_USER_ADD_PERMISSION = 16;
+  SNAPSHOT_PROJECTION_KIND_USER_BLOCK = 17;
+}
+
+// ---------------------------------------------------------------------------
+// Personal Preferences & Group Role Policy Controls
+// ---------------------------------------------------------------------------
+
+message SetConversationState {
+  bytes operation_id = 1;
+  bytes room_id = 2;
+  bool is_pinned = 3;
+  bool is_archived = 4;
+  int64 mute_until_ms = 5; // zero means not muted
+  uint64 expected_revision = 6;
+  uint64 first_submission_deadline_ms = 7;
+}
+
+message ConversationStateSet {
+  bytes room_id = 1;
+  bool is_pinned = 2;
+  bool is_archived = 3;
+  int64 mute_until_ms = 4;
+  int64 updated_at_ms = 5;
+  uint64 revision = 6;
+}
+
+message PersonalPreferenceReceipt {
+  enum Kind { KIND_UNSPECIFIED = 0; CONVERSATION_STATE = 1; }
+  bytes actor_user_id = 1;
+  bytes operation_id = 2;
+  bytes room_id = 3;
+  Kind kind = 5;
+  uint32 fingerprint_version = 6;
+  bytes fingerprint = 7;
+  uint64 resolved_at_ms = 8;
+  oneof outcome {
+    ConversationStateSet conversation_state = 9;
+    PersonalPreferenceRejection rejected = 11;
+    bool closed = 12; // must be true
+  }
+}
+
+message PersonalPreferenceRejection {
+  enum Reason { REASON_UNSPECIFIED = 0; REVISION_CONFLICT = 1; PERMISSION_DENIED = 2; NOT_FOUND = 3; EXPIRED_UNSUBMITTED = 4; }
+  Reason reason = 1;
+  optional uint64 current_revision = 2; // required only for REVISION_CONFLICT
+}
+
+message PinnedMessageChanged {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  bool is_pinned = 3;
+  uint64 room_sequence = 4;
+  int64 updated_at_ms = 5;
+}
+
+message GroupAnnouncementChanged {
+  bytes room_id = 1;
+  string body = 2;
+  uint64 revision = 3;
+  uint64 room_sequence = 4;
+  int64 updated_at_ms = 5;
+}
+
+message GetGroupRolePolicyBaseline {
+  bytes room_id = 1;
+}
+
+message GroupRolePolicy {
+  RoomMembershipRole role = 1;
+  repeated GroupPermissionKind permissions = 2;
+}
+
+message GroupRolePolicyBaseline {
+  bytes room_id = 1;
+  uint64 permission_revision = 2;
+  uint64 membership_revision = 3;
+  uint64 room_sequence = 4;
+  repeated GroupRolePolicy policies = 5; // exactly admin and member, even when empty
+}
+
+message GroupRolePermissionsChanged {
+  bytes room_id = 1;
+  RoomMembershipRole role = 2;
+  repeated GroupPermissionKind permissions = 3;
+  uint64 revision = 4;
+  uint64 room_sequence = 5;
+}
+
+message GroupMemberRoleChanged {
+  bytes room_id = 1;
+  bytes user_id = 2;
+  RoomMembershipRole role = 3;
+  uint64 membership_revision = 4;
+  uint64 room_sequence = 5;
+}
+
+message Acknowledged {}
+
+// ---------------------------------------------------------------------------
+// Connection Handshake, Authentication & Message Send Operations
+// ---------------------------------------------------------------------------
+
+message ClientHello {
+  repeated uint32 supported_protocol_versions = 1;
+  repeated string supported_capability_profiles = 2;
+  bytes device_id = 3;
+  repeated FrameCompression supported_frame_compressions = 4;
+  bool supports_author_presentation_delta = 5;
+  bool supports_message_send_operations = 6;
+}
+
+message ServerHello {
+  uint32 selected_protocol_version = 1;
+  string selected_capability_profile = 2;
+  int64 server_time_ms = 3;
+  FrameCompression selected_frame_compression = 4;
+  // Empty (0 bytes) unless explicitly negotiated; 16-byte UUID when negotiated.
+  bytes author_presentation_stream_id = 5;
+  bool supports_message_send_operations = 6;
+  uint32 maximum_message_send_payload_bytes = 7;
+}
+
+message Authenticate {
+  string access_token = 1;
+  bytes device_id = 2;
+  bool presence_publication_suppressed = 3;
+}
+
+message Authenticated {
+  bytes user_id = 1;
+  bytes device_id = 2;
+  string selected_capability_profile = 3;
+  FrameCompression selected_frame_compression = 4;
+  bytes author_presentation_stream_id = 5;
+  bool supports_message_send_operations = 6;
+  uint32 maximum_message_send_payload_bytes = 7;
+}
+
+message MessageSendOperation {
+  bytes room_id = 1;
+  bytes sender_user_id = 2;
+  bytes client_message_id = 3;
+  string text = 4;
+  repeated bytes media_ids = 5;
+  repeated MessageSendMention mentions = 6;
+  repeated MessageSendEntity entities = 7;
+  optional bytes reply_to_message_id = 8;
+  uint64 first_submission_deadline_ms = 9;
+  uint32 domain_fingerprint_version = 10;
+  bytes domain_fingerprint = 11;
+  uint32 fingerprint_version = 12;
+  bytes fingerprint = 13;
+}
+
+message MessageSendMention {
+  oneof target {
+    bytes user_id = 1;
+    bool everyone = 2; // must be true
+  }
+}
+
+message MessageSendEntity {
+  uint32 offset_utf16 = 1;
+  uint32 length_utf16 = 2;
+  MessageEntityKind kind = 3;
+  optional string link_url = 4;
+}
+
+message MessageSendOperationIdentity {
+  bytes account_id = 1;
+  bytes room_id = 2;
+  bytes operation_id = 3;
+}
+
+message MessageSendOperationFingerprint {
+  uint32 version = 1;
+  bytes digest = 2;
+}
+
+message MessageSendOperationRecover {
+  enum Action {
+    ACTION_UNSPECIFIED = 0;
+    QUERY = 1;
+    CLOSE_IF_ABSENT = 2;
+  }
+  MessageSendOperationIdentity identity = 1;
+  MessageSendOperationFingerprint fingerprint = 2;
+  MessageSendOperationFingerprint domain_fingerprint = 3;
+  Action action = 5;
+  uint64 first_submission_deadline_ms = 6;
+}
+
+message MessageSendOperationAcceptance {
+  bytes message_id = 1;
+  uint64 room_sequence = 2;
+}
+
+message MessageSendOperationRejection {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    EXPIRED_UNSUBMITTED = 1;
+    PERMISSION_DENIED = 2;
+    ROOM_NOT_FOUND = 3;
+    INVALID_CONTENT = 4;
+    DIRECT_POLICY_DENIED = 5;
+    CLOSED_UNSUBMITTED = 6;
+  }
+  Reason reason = 1;
+}
+
+message MessageSendOperationReceipt {
+  MessageSendOperationIdentity identity = 1;
+  MessageSendOperationFingerprint fingerprint = 2;
+  uint64 resolved_at_ms = 3;
+  oneof outcome {
+    MessageSendOperationAcceptance accepted = 4;
+    MessageSendOperationRejection rejected = 5;
+  }
+}
+
+message MessageSendOperationRetryHint {
+  MessageSendOperationIdentity identity = 1;
+  MessageSendOperationFingerprint fingerprint = 2;
+  enum Reason { REASON_UNSPECIFIED = 0; RATE_LIMITED = 1; ADMISSION_UNAVAILABLE = 2; }
+  Reason reason = 3;
+  optional uint64 retry_after_ms = 4;
+}
+
+message MessageSendOperationResult {
+  oneof result {
+    MessageSendOperationRetryHint deferred = 1;
+    MessageSendOperationReceipt receipt = 2;
+    bool unresolved = 3; // must be true
+    bool fingerprint_conflict = 4; // must be true
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Heartbeat, Device Progress & Live Activity
+// ---------------------------------------------------------------------------
+
+message Heartbeat {
+  uint64 client_time_ms = 1;
+  repeated GroupEventProgress room_progress = 2;
+}
+
+message HeartbeatAck {
+  int64 server_time_ms = 1;
+  repeated GroupEventProgressState room_subscription_states = 2;
+}
+
+message GroupEventProgress {
+  bytes room_id = 1;
+  uint64 scope_generation = 2;
+  uint64 applied_room_sequence = 3;
+}
+
+message DeviceRoomCursor {
+  bytes room_id = 1;
+  uint64 applied_through = 2;
+}
+
+message DeviceRoomProgressReport {
+  repeated DeviceRoomCursor rooms = 1;
+}
+
+message DeviceRoomProgressRecorded {
+  repeated DeviceRoomCursor rooms = 1;
+}
+
+message GroupEventProgressState {
+  bytes room_id = 1;
+  uint64 scope_generation = 2;
+  uint64 high_watermark = 3;
+  uint64 applied_room_sequence = 4;
+  bool ready = 5;
+}
+
+message LiveActivityPreferencesSet {
+  bool allows_online_presence = 1;
+  bool allows_typing_indicators = 2;
+  int64 updated_at_ms = 3;
+}
+
+message GetLiveActivityPreferences {}
+
+message LiveActivityPreferences {
+  bool allows_online_presence = 1;
+  bool allows_typing_indicators = 2;
+  int64 updated_at_ms = 3;
+}
+
+message SubscribePresence { bytes room_id = 1; }
+
+message PresenceSubscribed {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  bool is_online = 3;
+  int64 expires_at_ms = 4;
+}
+
+message UnsubscribePresence { bytes room_id = 1; }
+message SubscribeTyping { bytes room_id = 1; }
+message UnsubscribeTyping { bytes room_id = 1; }
+message SetTypingState { bytes room_id = 1; bool is_typing = 2; }
+
+message TypingStateChanged {
+  bytes room_id = 1;
+  bytes user_id = 2;
+  bool is_typing = 3;
+  int64 expires_at_ms = 4;
+}
+
+message PresenceChanged {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  bool is_online = 3;
+  int64 expires_at_ms = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Message Content, Media Descriptors & Mutation Responses
+// ---------------------------------------------------------------------------
+
+message MessageContent {
+  oneof body {
+    string text = 1;
+    CallRecord call_record = 7;
+  }
+  repeated bytes media_ids = 2;
+  repeated bytes mentioned_user_ids = 3;
+  bool mention_everyone = 4;
+  repeated MessageEntity entities = 5;
+  bytes reply_to_message_id = 6;
+}
+
+message MessageEntity {
+  uint32 offset_utf16 = 1;
+  uint32 length_utf16 = 2;
+  MessageEntityKind kind = 3;
+  optional string link_url = 4;
+}
+
+message RoomResourceDescriptor {
+  oneof home {
+    bytes account_id = 1;
+    bytes room_id = 2;
+  }
+  bytes media_id = 3;
+  int64 revision = 4;
+  string display_name = 5;
+  string content_type = 6;
+  int64 byte_count = 7;
+  optional bytes sha256_checksum = 8;
+  ResourceLifecycleState state = 9;
+  optional int32 pixel_width = 10;
+  optional int32 pixel_height = 11;
+  optional int64 duration_ms = 12;
+  optional bytes thumb_hash = 13;
+}
+
+message MediaPresentation {
+  bytes media_id = 1;
+  MediaKind kind = 2;
+  string content_type = 3;
+  int64 byte_count = 4;
+  optional RoomResourceDescriptor resource_descriptor = 5;
+}
+
+message MessageAccepted {
+  bytes message_id = 1;
+  bytes room_id = 2;
+  uint64 room_sequence = 3;
+  int64 server_created_at_ms = 4;
+}
+
+message MemberMuted {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  int64 mute_until_ms = 3;
+  uint64 room_sequence = 4;
+  int64 server_created_at_ms = 5;
+}
+
+message MemberRemovedByModerator {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  uint64 membership_revision = 3;
+  uint64 room_sequence = 4;
+  int64 server_created_at_ms = 5;
+}
+
+message MembershipChanged {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  MembershipChangeAction action = 3;
+  uint64 membership_revision = 4;
+  uint64 room_sequence = 5;
+  int64 server_created_at_ms = 6;
+}
+
+message MessageWithdrawn {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  uint64 message_revision = 3;
+  uint64 room_sequence = 4;
+  int64 server_created_at_ms = 5;
+}
+
+message MessageEdited {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  string text = 3;
+  uint64 message_revision = 4;
+  uint64 room_sequence = 5;
+  int64 server_created_at_ms = 6;
+}
+
+message RecordReadReceipt {
+  bytes room_id = 1;
+  bytes operation_id = 2;
+  uint64 read_through_room_sequence = 3;
+}
+
+message ReadReceiptRecorded {
+  bytes room_id = 1;
+  bytes user_id = 2;
+  uint64 read_through_room_sequence = 3;
+  int64 recorded_at_ms = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Room Directory, Members & Sync State
+// ---------------------------------------------------------------------------
+
+message ListRoomMembers {
+  bytes room_id = 1;
+  string cursor = 2;
+  uint32 page_size = 3;
+}
+
+message RoomMember {
+  bytes user_id = 1;
+  RoomMembershipRole role = 2;
+}
+
+message RoomMembersPage {
+  bytes room_id = 1;
+  uint64 membership_revision = 2;
+  repeated RoomMember members = 3;
+  string next_cursor = 4;
+  RoomMembershipRole actor_role = 5;
+}
+
+message UserRoomDirectoryList {
+  string cursor = 1;
+  uint32 page_size = 2;
+}
+
+message UserRoomDirectoryEntry {
+  bytes room_id = 1;
+  RoomKind room_kind = 2;
+  uint64 viewer_membership_revision = 3;
+  uint64 owner_epoch = 4;
+}
+
+message UserRoomDirectoryPage {
+  repeated UserRoomDirectoryEntry rooms = 1;
+  string next_cursor = 2;
+  string topology_generation = 3;
+}
+
+message RoomSyncStateBatch {
+  repeated bytes room_ids = 1;
+}
+
+message RoomSyncState {
+  bytes room_id = 1;
+  uint64 owner_epoch = 2;
+  uint64 viewer_membership_revision = 3;
+  uint64 head = 4;
+  uint64 trimmed_through = 5;
+  uint64 read_through = 6;
+  uint64 latest_own_message_sequence = 7;
+  uint64 unread_count = 8;
+}
+
+message RoomSyncStateUnavailable {}
+
+message RoomSyncStateRetry {
+  uint32 retry_after_seconds = 1;
+}
+
+message RoomSyncStateResult {
+  bytes room_id = 1;
+  oneof result {
+    RoomSyncState state = 2;
+    RoomSyncStateUnavailable unavailable = 3;
+    RoomSyncStateRetry retry = 4;
+  }
+}
+
+message RoomSyncStateBatchResult {
+  repeated RoomSyncStateResult rooms = 1;
+}
+
+message AccountRoomChangesStart {}
+
+message AccountRoomChangesReady {
+  bytes connection_epoch = 1;
+}
+
+message AccountRoomResyncRequired {
+  bytes connection_epoch = 1;
+}
+
+// ---------------------------------------------------------------------------
+// Strongly-Typed Room Event Payloads & Room Log Transport
+// ---------------------------------------------------------------------------
+
+message SnapshotViewerMembership {
+  uint64 viewer_membership_revision = 1;
+  bytes viewer_membership_source_event_id = 2;
+  bool viewer_is_member = 3;
+}
+
+message GroupCreatedPayload {
+  bytes room_id = 1;
+  bytes owner_user_id = 2;
+  string title = 3;
+  GroupCapacityClass capacity_class = 4;
+  uint64 membership_revision = 5;
+  int64 created_at_ms = 6;
+  optional SnapshotViewerMembership snapshot_viewer = 7;
+}
+
+message GroupMembershipChangedPayload {
+  bytes room_id = 1;
+  MembershipChangeAction action = 2;
+  bytes target_user_id = 3;
+  uint64 membership_revision = 4;
+  bytes owner_user_id = 5;
+  string title = 6;
+  GroupCapacityClass capacity_class = 7;
+  int64 created_at_ms = 8;
+  optional uint64 room_sequence = 9;
+  optional bytes actor_user_id = 10;
+  optional int64 server_created_at_ms = 11;
+  optional string moderation_reason_code = 12;
+  optional SnapshotViewerMembership snapshot_viewer = 13;
+}
+
+message GroupOwnershipTransferredPayload {
+  bytes room_id = 1;
+  bytes actor_user_id = 2;
+  bytes previous_owner_user_id = 3;
+  bytes owner_user_id = 4;
+  uint64 membership_revision = 5;
+  string title = 6;
+  GroupCapacityClass capacity_class = 7;
+  int64 created_at_ms = 8;
+  optional uint64 room_sequence = 9;
+  optional int64 server_created_at_ms = 10;
+  optional SnapshotViewerMembership snapshot_viewer = 11;
+}
+
+message GroupDissolvedPayload {
+  bytes room_id = 1;
+  optional bytes actor_user_id = 2;
+  optional bytes previous_owner_user_id = 3;
+  bytes owner_user_id = 4;
+  uint64 membership_revision = 5;
+  string title = 6;
+  GroupCapacityClass capacity_class = 7;
+  int64 created_at_ms = 8;
+  optional uint64 room_sequence = 9;
+  optional int64 server_created_at_ms = 10;
+  optional SnapshotViewerMembership snapshot_viewer = 11;
+}
+
+message RoomMessageAcceptedPayload {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  uint64 room_sequence = 3;
+  uint64 timeline_sequence = 4;
+  uint64 message_revision = 5;
+  bytes sender_user_id = 6;
+  string text = 7;
+  repeated bytes media_ids = 8;
+  repeated MediaPresentation media_presentations = 9;
+  repeated bytes mention_user_ids = 10;
+  bool mentions_everyone = 11;
+  repeated MessageEntity entities = 12;
+  optional bytes reply_to_message_id = 13;
+  optional bytes forwarded_from_message_id = 14;
+  optional bytes forwarded_from_user_id = 15;
+  int64 server_created_at_ms = 16;
+  bool is_withdrawn = 17;
+  optional CallRecord call_record = 18;
+}
+
+message RoomMessageEditReplacement {
+  uint32 schema_version = 1;
+  bytes accepted_event_id = 2;
+  uint64 accepted_membership_revision = 3;
+  RoomMessageAcceptedPayload state = 4;
+}
+
+message RoomMessageEditedPayload {
+  bytes room_id = 1;
+  uint64 room_sequence = 2;
+  bytes message_id = 3;
+  uint64 message_revision = 4;
+  string text = 5;
+  repeated MessageEntity entities = 6;
+  optional bytes actor_user_id = 7;
+  optional int64 server_created_at_ms = 8;
+  RoomMessageEditReplacement replacement = 9;
+}
+
+message RoomMessageTombstonePayload {
+  RoomMessageTombstoneKind kind = 1;
+  bytes room_id = 2;
+  uint64 room_sequence = 3;
+  bytes message_id = 4;
+  uint64 message_revision = 5;
+  optional bytes actor_user_id = 6;
+  optional int64 server_created_at_ms = 7;
+}
+
+message RoomMemberMutedPayload {
+  bytes room_id = 1;
+  uint64 room_sequence = 2;
+  bytes actor_user_id = 3;
+  bytes target_user_id = 4;
+  int64 mute_until_ms = 5;
+  int64 server_created_at_ms = 6;
+}
+
+message RoomFreezeChangedPayload {
+  bytes room_id = 1;
+  uint64 room_sequence = 2;
+  bool is_frozen = 3;
+  bytes actor_user_id = 4;
+  int64 server_created_at_ms = 5;
+}
+
+message RoomPinnedMessageChangedPayload {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  bool is_pinned = 3;
+  optional bytes actor_user_id = 4;
+  optional uint64 room_sequence = 5;
+  int64 server_created_at_ms = 6;
+}
+
+message RoomAnnouncementChangedPayload {
+  bytes room_id = 1;
+  string body = 2;
+  uint64 revision = 3;
+  optional bytes actor_user_id = 4;
+  optional uint64 room_sequence = 5;
+  int64 server_created_at_ms = 6;
+}
+
+message RoomRolePermissionsChangedPayload {
+  bytes room_id = 1;
+  RoomMembershipRole role = 2;
+  repeated GroupPermissionKind permissions = 3;
+  uint64 revision = 4;
+  optional bytes actor_user_id = 5;
+  optional uint64 room_sequence = 6;
+  optional int64 server_created_at_ms = 7;
+}
+
+message RoomMemberRoleChangedPayload {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  RoomMembershipRole role = 3;
+  uint64 membership_revision = 4;
+  optional bytes actor_user_id = 5;
+  optional uint64 room_sequence = 6;
+  optional int64 server_created_at_ms = 7;
+}
+
+message RoomGroupAvatarChangedPayload {
+  bytes room_id = 1;
+  uint64 revision = 2;
+  uint64 room_sequence = 3;
+  int64 server_created_at_ms = 4;
+}
+
+message RoomGroupNicknameChangedPayload {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  uint64 revision = 3;
+  uint64 room_sequence = 4;
+  int64 server_created_at_ms = 5;
+}
+
+message RoomEventPayload {
+  oneof kind {
+    RoomMessageAcceptedPayload message_accepted = 1;
+    RoomMessageEditedPayload message_edited = 2;
+    RoomMessageTombstonePayload message_tombstone = 3;
+    RoomMemberMutedPayload member_muted = 4;
+    RoomFreezeChangedPayload room_freeze_changed = 5;
+    RoomPinnedMessageChangedPayload pinned_message_changed = 6;
+    RoomAnnouncementChangedPayload announcement_changed = 7;
+    RoomRolePermissionsChangedPayload role_permissions_changed = 8;
+    RoomMemberRoleChangedPayload member_role_changed = 9;
+    RoomGroupAvatarChangedPayload group_avatar_changed = 10;
+    RoomGroupNicknameChangedPayload group_nickname_changed = 11;
+    GroupCreatedPayload group_created = 12;
+    GroupMembershipChangedPayload membership_changed = 13;
+    GroupOwnershipTransferredPayload ownership_transferred = 14;
+    GroupDissolvedPayload group_dissolved = 15;
+  }
+}
+
+message GroupEventPull {
+  bytes room_id = 1;
+  uint64 after_room_sequence = 2;
+  uint32 page_size = 3;
+}
+
+message GroupEventPullBatch {
+  repeated GroupEventPull rooms = 1;
+}
+
+message GroupEventPageResult {
+  bytes room_id = 1;
+  oneof result {
+    GroupEventPage page = 2;
+    Error error = 3;
+  }
+}
+
+message GroupEventPageBatch {
+  repeated GroupEventPageResult rooms = 1;
+}
+
+message GroupEvent {
+  bytes source_event_id = 1;
+  uint64 room_sequence = 2;
+  RoomEventPayload payload = 3;
+}
+
+message GroupEventPage {
+  bytes room_id = 1;
+  repeated GroupEvent events = 2;
+  uint64 next_room_sequence = 3;
+  bool has_more = 4;
+  uint64 log_trimmed_through_room_sequence = 5;
+}
+
+message GroupEventTailPull {
+  bytes room_id = 1;
+  uint64 before_room_sequence = 2;
+  uint32 page_size = 3;
+}
+
+message GroupEventTailPage {
+  bytes room_id = 1;
+  repeated GroupEvent events = 2;
+  uint64 oldest_returned_sequence = 3;
+  uint64 newest_returned_sequence = 4;
+  uint64 head_room_sequence = 5;
+  bool has_older = 6;
+  uint64 log_trimmed_through_room_sequence = 7;
+}
+
+message GroupEventSubscribe {
+  bytes room_id = 1;
+  uint64 after_room_sequence = 2;
+}
+
+message GroupEventSubscribed {
+  bytes room_id = 1;
+  uint64 high_watermark = 2;
+  uint64 membership_revision = 3;
+}
+
+message GroupEventUnsubscribe {
+  bytes room_id = 1;
+}
+
+message GroupEventAvailable {
+  bytes room_id = 1;
+  uint64 high_watermark = 2;
+  optional GroupEvent single_event = 3;
+  repeated GroupEvent live_events = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Strongly-Typed Author Presentation Stream
+// ---------------------------------------------------------------------------
+
+message ProfilePresentationKey {
+  bytes user_id = 1;
+  oneof context {
+    bool relationship = 2;
+    bool direct_conversation = 3;
+    bytes room_id = 4;
+    bytes group_join_review_room_id = 5;
+  }
+}
+
+message PresentationAuthorityVersionWire {
+  uint64 control_sequence = 1;
+  optional bytes room_id = 2;
+  uint64 membership_revision = 3;
+  uint64 permission_revision = 4;
+}
+
+message PublicIdentityWire {
+  bytes user_id = 1;
+  string handle = 2;
+  string display_name = 3;
+  AccountDisplayKind account_kind = 4;
+}
+
+message ProfileViewWire {
+  bytes user_id = 1;
+  optional PublicIdentityWire public_identity = 2;
+  optional bytes avatar_media_id = 3;
+  ProfileVisibilityState state = 4;
+  uint64 revision = 5;
+  uint64 visibility_revision = 6;
+}
+
+message PresentationAccessLeaseWire {
+  bytes actor_user_id = 1;
+  bytes device_id = 2;
+  ProfilePresentationKey key = 3;
+  uint64 profile_revision = 4;
+  uint64 visibility_revision = 5;
+  uint64 context_revision = 6;
+  PresentationAuthorityVersionWire authority_version = 7;
+  int64 observed_at_ms = 8;
+  int64 valid_until_ms = 9;
+}
+
+message GroupMemberPresentationWire {
+  bytes room_id = 1;
+  bytes user_id = 2;
+  optional string group_nickname = 3;
+  uint64 revision = 4;
+}
+
+message ContactAliasPresentationWire {
+  bytes owner_user_id = 1;
+  bytes target_user_id = 2;
+  optional string remark_name = 3;
+  uint64 revision = 4;
+}
+
+enum ResourceTransferModeWire {
+  RESOURCE_TRANSFER_MODE_WIRE_UNSPECIFIED = 0;
+  RESOURCE_TRANSFER_MODE_WIRE_HTTP_PUT = 1;
+  RESOURCE_TRANSFER_MODE_WIRE_HTTP_FORM_POST = 2;
+  RESOURCE_TRANSFER_MODE_WIRE_HTTP_PART_PUT = 3;
+  RESOURCE_TRANSFER_MODE_WIRE_HTTP_GET = 4;
+  RESOURCE_TRANSFER_MODE_WIRE_HTTP_RANGE_GET = 5;
+}
+
+enum ResourceTransferHeaderKindWire {
+  RESOURCE_TRANSFER_HEADER_KIND_WIRE_UNSPECIFIED = 0;
+  RESOURCE_TRANSFER_HEADER_KIND_WIRE_CONTENT = 1;
+  RESOURCE_TRANSFER_HEADER_KIND_WIRE_OBJECT_CAPABILITY = 2;
+}
+
+message ResourceTransferHeaderWire {
+  string name = 1;
+  string value = 2;
+  ResourceTransferHeaderKindWire kind = 3;
+}
+
+message ResourceBackgroundDownloadAuthorizationWire {
+  bytes id = 1;
+  int64 expected_byte_count = 2;
+  bytes sha256_checksum = 3;
+  int64 issued_at_ms = 4;
+  int64 expires_at_ms = 5;
+}
+
+message ResourceTransferPlanWire {
+  uint32 version = 1;
+  ResourceTransferModeWire mode = 2;
+  string url = 3;
+  repeated ResourceTransferHeaderWire headers = 4;
+  int64 expires_at_ms = 5;
+  int64 expected_byte_count = 6;
+  optional bytes sha256_checksum = 7;
+  optional ResourceBackgroundDownloadAuthorizationWire background_download_authorization = 8;
+}
+
+message ResourceAvatarAccessWire {
+  bytes media_id = 1;
+  string variant_id = 2;
+  int64 version = 3;
+  bytes sha256_checksum = 4;
+  int64 byte_count = 5;
+  optional ResourceTransferPlanWire plan = 6;
+}
+
+message AuthorizedProfilePresentationEntryWire {
+  ProfileViewWire view = 1;
+  PresentationAccessLeaseWire lease = 2;
+  optional GroupMemberPresentationWire group_member = 3;
+  optional ContactAliasPresentationWire contact_alias = 4;
+  optional ResourceAvatarAccessWire avatar = 5;
+}
+
+message PresentationDenialWire {
+  ProfilePresentationKey key = 1;
+  PresentationAuthorityVersionWire authority_version = 2;
+}
+
+message ProfilePresentationBatchEntryWire {
+  oneof entry {
+    AuthorizedProfilePresentationEntryWire presentation = 1;
+    PresentationDenialWire unavailable = 2;
+    ProfilePresentationKey retryable = 3;
+  }
+}
+
+message AuthorPresentationDelta {
+  bytes stream_id = 1;
+  bytes view_id = 2;
+  uint64 sequence = 3;
+  int64 server_view_age_ms = 4;
+  bytes actor_user_id = 5;
+  bytes device_id = 6;
+  int64 server_now_ms = 7;
+  repeated ProfilePresentationBatchEntryWire results = 8;
+  optional int64 retry_after_ms = 9;
+}
+
+message AuthorPresentationStart {
+  bytes stream_id = 1;
+  bytes view_id = 2;
+  repeated bytes message_room_ids = 3;
+}
+
+message AuthorPresentationReceipt {
+  bytes stream_id = 1;
+  bytes view_id = 2;
+  uint64 sequence = 3;
+  repeated ProfilePresentationKey keys = 4;
+  optional uint32 minimum_remaining_milliseconds = 5;
+}
+
+message AuthorPresentationInterests {
+  bytes stream_id = 1;
+  bytes view_id = 2;
+  uint64 sequence = 3;
+  repeated ProfilePresentationKey keys = 4;
+}
+
+message AuthorPresentationEnd {
+  bytes stream_id = 1;
+  bytes view_id = 2;
+}
+
+message AuthorPresentationEnded {
+  bytes stream_id = 1;
+  bytes view_id = 2;
+}
+
+// ---------------------------------------------------------------------------
+// Privacy, Read Receipt Readers & Social Notifications
+// ---------------------------------------------------------------------------
+
+message StrangerMessagePermissionSet {
+  StrangerMessagePermission permission = 1;
+  int64 updated_at_ms = 2;
+}
+
+message UserAddPermissionSet {
+  UserAddPermission permission = 1;
+  int64 updated_at_ms = 2;
+}
+
+message ReadReceiptPreferencesSet {
+  bool allows_direct_read_receipts = 1;
+  bool allows_group_read_receipts = 2;
+  int64 updated_at_ms = 3;
+}
+
+message ListReadReceiptReaders {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  string cursor = 3;
+  uint32 page_size = 4;
+}
+
+message ReadReceiptReader {
+  bytes user_id = 1;
+}
+
+message ReadReceiptReadersPage {
+  bytes room_id = 1;
+  bytes message_id = 2;
+  repeated ReadReceiptReader readers = 3;
+  string next_cursor = 4;
+}
+
+message RelationshipChanged {
+  bytes target_user_id = 1;
+  RelationshipAction action = 2;
+  RelationshipState resulting_state = 3;
+  int64 updated_at_ms = 4;
+}
+
+message UserBlockChanged {
+  bytes target_user_id = 1;
+  UserBlockAction action = 2;
+  bool is_blocked = 3;
+  int64 updated_at_ms = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Strongly-Typed Personal Sync Stream & Paginated Snapshot
+// ---------------------------------------------------------------------------
+
+message PersonalRoomHeadPayload {
+  bytes room_id = 1;
+  uint64 room_sequence = 2;
+  uint64 membership_revision = 3;
+  optional bytes message_id = 4;
+  optional bytes sender_user_id = 5;
+  optional bool is_mention = 6;
+}
+
+message PersonalRelationshipPayload {
+  bytes target_user_id = 1;
+  RelationshipState state = 2;
+  optional bytes requested_by_user_id = 3;
+  int64 updated_at_ms = 4;
+}
+
+message PersonalUserBlockPayload {
+  bytes target_user_id = 1;
+  optional string target_handle = 2;
+  bool is_blocked = 3;
+  int64 updated_at_ms = 4;
+}
+
+message PersonalStrangerMessagePermissionPayload {
+  bool allows_stranger_messages = 1;
+  uint64 revision = 2;
+  int64 updated_at_ms = 3;
+}
+
+message PersonalUserAddPermissionPayload {
+  bool allows_being_added = 1;
+  uint64 revision = 2;
+  int64 updated_at_ms = 3;
+}
+
+message PersonalLiveActivityPreferencesPayload {
+  bool allows_online_presence = 1;
+  bool allows_typing_indicators = 2;
+  uint64 revision = 3;
+  int64 updated_at_ms = 4;
+}
+
+message PersonalReadReceiptPreferencesPayload {
+  uint64 preference_revision = 1;
+  bool allows_direct_read_receipts = 2;
+  bool allows_group_read_receipts = 3;
+  int64 updated_at_ms = 4;
+}
+
+// Server-internal outbox candidate before reciprocal read-receipt policy resolution.
+// Never emitted in wire SyncRecord or SnapshotPage items.
+message DirectReadReceiptCandidatePayload {
+  bytes room_id = 1;
+  bytes reader_user_id = 2;
+  uint64 read_through_room_sequence = 3;
+  int64 recorded_at_ms = 4;
+}
+
+message PersonalDirectReadReceiptPayload {
+  bytes room_id = 1;
+  bytes reader_user_id = 2;
+  uint64 read_through_room_sequence = 3;
+  int64 recorded_at_ms = 4;
+  bool is_visible = 5;
+  uint64 reader_preference_revision = 6;
+  uint64 viewer_preference_revision = 7;
+}
+
+message PersonalOwnReadWatermarkPayload {
+  bytes room_id = 1;
+  uint64 read_through_room_sequence = 2;
+  int64 recorded_at_ms = 3;
+}
+
+message PersonalConversationStatePayload {
+  bytes room_id = 1;
+  bool is_pinned = 2;
+  bool is_archived = 3;
+  int64 mute_until_ms = 4;
+  uint64 revision = 5;
+  int64 updated_at_ms = 6;
+}
+
+message FavoriteAttachmentPayload {
+  bytes media_id = 1;
+  string name = 2;
+  string content_type = 3;
+  int64 byte_count = 4;
+}
+
+message FavoriteSnapshotPayload {
+  bytes id = 1;
+  bytes source_room_id = 2;
+  bytes source_message_id = 3;
+  uint64 source_revision = 4;
+  string sender_name = 5;
+  string source_name = 6;
+  string text = 7;
+  repeated MessageEntity entities = 8;
+  repeated FavoriteAttachmentPayload attachments = 9;
+  repeated MessageSendMention mentions = 10;
+  optional string reply_preview = 11;
+  int64 message_time_ms = 12;
+  int64 saved_at_ms = 13;
+}
+
+message PersonalFavoriteSnapshotChangePayload {
+  bytes id = 1;
+  optional FavoriteSnapshotPayload snapshot = 2;
+}
+
+message PersonalContactAliasInvalidationPayload {
+  bytes target_user_id = 1;
+  uint64 revision = 2;
+}
+
+message PersonalDirectRoomProfilePayload {
+  bytes room_id = 1;
+  bytes target_user_id = 2;
+  string public_handle = 3;
+  string display_name = 4;
+  AccountDisplayKind account_kind = 5;
+  uint64 revision = 6;
+  int64 room_created_at_ms = 7;
+  int64 updated_at_ms = 8;
+}
+
+message PersonalTimelineActivityPayload {
+  TimelineActivityKind kind = 1;
+  bytes room_id = 2;
+  uint64 timeline_sequence = 3;
+  int64 server_created_at_ms = 4;
+}
+
+message PersonalDirectSendingCapabilityPayload {
+  bytes room_id = 1;
+  bool can_send = 2;
+  uint64 state_version = 3;
+  int64 updated_at_ms = 4;
+}
+
+message PersonalProfileInvalidationPayload {
+  bytes user_id = 1;
+  uint64 minimum_profile_revision = 2;
+  ProfileVisibilityState profile_state = 3;
+}
+
+message PersonalSyncPayload {
+  oneof kind {
+    GroupCreatedPayload group_created = 1;
+    GroupMembershipChangedPayload membership_changed = 2;
+    GroupOwnershipTransferredPayload ownership_transferred = 3;
+    GroupDissolvedPayload group_dissolved = 4;
+    PersonalRoomHeadPayload room_head = 5;
+    PersonalRelationshipPayload relationship = 6;
+    PersonalUserBlockPayload user_block = 7;
+    PersonalStrangerMessagePermissionPayload stranger_message_permission = 8;
+    PersonalUserAddPermissionPayload user_add_permission = 9;
+    PersonalLiveActivityPreferencesPayload live_activity_preferences = 10;
+    PersonalReadReceiptPreferencesPayload read_receipt_preferences = 11;
+    PersonalDirectReadReceiptPayload direct_read_receipt = 12;
+    PersonalOwnReadWatermarkPayload own_read_watermark = 13;
+    PersonalConversationStatePayload conversation_state = 14;
+    PersonalFavoriteSnapshotChangePayload favorite_snapshot = 15;
+    PersonalContactAliasInvalidationPayload contact_alias = 16;
+    PersonalDirectRoomProfilePayload direct_room_profile = 17;
+    PersonalTimelineActivityPayload timeline_activity = 18;
+    PersonalDirectSendingCapabilityPayload direct_sending_capability = 19;
+    PersonalProfileInvalidationPayload profile_invalidation = 20;
+    DirectReadReceiptCandidatePayload direct_read_receipt_candidate = 21;
+  }
+}
+
+message SyncPull {
+  string sync_token = 1;
+  uint32 max_records = 2;
+  bool require_snapshot = 3;
+  // Both fields are required. An empty store starts at (1, 0).
+  optional uint64 local_generation = 4;
+  optional uint64 applied_sequence = 5;
+}
+
+message SyncRecord {
+  uint64 user_sync_sequence = 1;
+  bytes source_event_id = 2;
+  PersonalSyncPayload payload = 3;
+}
+
+message SyncBatch {
+  uint64 generation = 1;
+  repeated SyncRecord records = 2;
+  string next_sync_token = 3;
+  string sync_receipt = 4;
+  bool has_more = 5;
+  string capability_profile = 6;
+}
+
+message SyncAck {
+  uint64 generation = 1;
+  uint64 highest_contiguous_sequence = 2;
+  string sync_receipt = 3;
+}
+
+message ResetRequired {
+  bytes snapshot_id = 1;
+  uint64 generation = 2;
+  uint64 base_user_sync_sequence = 3;
+  int64 expires_at_ms = 4;
+}
+
+message SnapshotAck {
+  bytes snapshot_id = 1;
+  uint64 generation = 2;
+  uint64 base_user_sync_sequence = 3;
+  string snapshot_receipt = 4;
+}
+
+message SyncSnapshot {
+  bytes snapshot_id = 1;
+  uint64 generation = 2;
+}
+
+message SnapshotManifest {
+  bytes snapshot_id = 1;
+  uint64 generation = 2;
+  uint64 base_user_sync_sequence = 3;
+  bytes root_digest = 4;
+  uint32 schema_version = 5;
+  string capability_profile = 6;
+  uint32 page_count = 7;
+  uint64 total_items = 8;
+  uint64 total_bytes = 9;
+  string next_sync_token = 10;
+  string sync_receipt = 11;
+  int64 expires_at_ms = 12;
+}
+
+message SnapshotPagePull {
+  bytes snapshot_id = 1;
+  uint64 generation = 2;
+  bytes root_digest = 3;
+  uint32 page_index = 4;
+}
+
+message SnapshotPage {
+  bytes snapshot_id = 1;
+  uint64 generation = 2;
+  bytes root_digest = 3;
+  uint32 page_index = 4;
+  SnapshotProjectionKind first_projection_kind = 5;
+  string first_entity_key = 6;
+  SnapshotProjectionKind last_projection_kind = 7;
+  string last_entity_key = 8;
+  uint32 item_count = 9;
+  bytes page_digest = 10;
+  bytes payload = 11;
+}
+
+message SyncAvailable {
+  uint64 event_id = 1;
+  uint64 high_watermark = 2;
+}
+
+message Error {
+  string code = 1;
+  bool retryable = 2;
+  uint32 retry_after_seconds = 3;
+  uint64 current_revision = 4;
+}
+
+// ---------------------------------------------------------------------------
+// Room Latest Visible Snapshots, Presence Control & Realtime Coverage
+// ---------------------------------------------------------------------------
+
+message RoomLatestVisibleBatch {
+  repeated bytes room_ids = 1;
+}
+
+message RoomLatestVisibleMessage {
+  bytes message_id = 1;
+  bytes sender_user_id = 2;
+  uint64 room_sequence = 3;
+  uint64 message_revision = 4;
+  string preview = 5;
+  uint32 media_count = 6;
+  int64 created_at_ms = 7;
+}
+
+message RoomLatestVisibleSnapshot {
+  uint64 owner_epoch = 1;
+  uint64 viewer_membership_revision = 2;
+  uint64 head = 3;
+  RoomLatestVisibleMessage latest = 4;
+}
+
+message RoomLatestVisibleResult {
+  bytes room_id = 1;
+  oneof result {
+    RoomLatestVisibleSnapshot snapshot = 2;
+    RoomSyncStateUnavailable unavailable = 3;
+    RoomSyncStateRetry retry = 4;
+  }
+}
+
+message RoomLatestVisibleBatchResult {
+  repeated RoomLatestVisibleResult rooms = 1;
+}
+
+message PresencePublicationControl {
+  enum Mode { UNSPECIFIED = 0; SUPPRESSED = 1; ALLOW_WHEN_AUTHORIZED = 2; }
+  Mode mode = 1;
+}
+
+message PresencePublicationControlled {
+  PresencePublicationControl.Mode mode = 1;
+}
+
+message RealtimeCoverage {
+  enum Scope { SCOPE_UNSPECIFIED = 0; ACCOUNT = 1; ROOM = 2; DIRECTORY = 3; PRESENCE = 4; TYPING = 5; }
+  enum State { STATE_UNSPECIFIED = 0; RECOVERING = 1; READY = 2; ENDED = 3; }
+  enum Reason { REASON_UNSPECIFIED = 0; INSTALLING = 1; COVERAGE_LOST = 2; DEPENDENCY_UNAVAILABLE = 3; CANCELLED = 4; }
+  Scope scope = 1;
+  bytes scope_id = 2;
+  uint64 revision = 3;
+  State state = 4;
+  Reason reason = 5;
+  uint64 scope_generation = 6;
+  uint64 high_watermark = 7;
+  bytes connection_epoch = 8;
+}
+
+// ---------------------------------------------------------------------------
+// Realtime Audio / Video Call Signaling & Structured Call Records
+// ---------------------------------------------------------------------------
+
+enum CallKind {
+  CALL_KIND_UNSPECIFIED = 0;
+  CALL_KIND_AUDIO = 1;
+  CALL_KIND_VIDEO = 2;
+}
+
+enum CallTopology {
+  CALL_TOPOLOGY_UNSPECIFIED = 0;
+  CALL_TOPOLOGY_DIRECT = 1;
+  CALL_TOPOLOGY_GROUP = 2;
+}
+
+enum CallState {
+  CALL_STATE_UNSPECIFIED = 0;
+  CALL_STATE_RINGING = 1;
+  CALL_STATE_CONNECTING = 2;
+  CALL_STATE_ACTIVE = 3;
+  CALL_STATE_ENDED = 4;
+}
+
+enum CallEndReason {
+  CALL_END_REASON_UNSPECIFIED = 0;
+  CALL_END_REASON_COMPLETED = 1;
+  CALL_END_REASON_CANCELLED = 2;
+  CALL_END_REASON_REJECTED = 3;
+  CALL_END_REASON_MISSED = 4;
+  CALL_END_REASON_BUSY = 5;
+  CALL_END_REASON_FAILED = 6;
+  CALL_END_REASON_ANSWERED_ELSEWHERE = 7;
+}
+
+enum CallParticipantRole {
+  CALL_PARTICIPANT_ROLE_UNSPECIFIED = 0;
+  CALL_PARTICIPANT_ROLE_CALLER = 1;
+  CALL_PARTICIPANT_ROLE_CALLEE = 2;
+  CALL_PARTICIPANT_ROLE_MEMBER = 3;
+}
+
+enum CallParticipantState {
+  CALL_PARTICIPANT_STATE_UNSPECIFIED = 0;
+  CALL_PARTICIPANT_STATE_INVITED = 1;
+  CALL_PARTICIPANT_STATE_ACCEPTED = 2;
+  CALL_PARTICIPANT_STATE_JOINED = 3;
+  CALL_PARTICIPANT_STATE_LEFT = 4;
+  CALL_PARTICIPANT_STATE_REJECTED = 5;
+}
+
+message CallIceServer {
+  repeated string urls = 1;
+  string username = 2;
+  string credential = 3;
+}
+
+// Short-lived media room grant issued only after accept / glare merge / renew.
+message CallMediaGrant {
+  string signaling_url = 1;
+  string access_token = 2;
+  int64 expires_at_ms = 3;
+  repeated CallIceServer ice_servers = 4;
+}
+
+// Immutable structured call record persisted as a room message body.
+message CallRecord {
+  bytes call_id = 1;
+  CallKind initial_kind = 2;
+  CallKind final_kind = 3;
+  CallEndReason end_reason = 4;
+  uint64 duration_ms = 5;
+  bytes caller_user_id = 6;
+}
+
+message CallParticipantSnapshot {
+  bytes user_id = 1;
+  CallParticipantRole role = 2;
+  CallParticipantState state = 3;
+  optional bytes active_device_id = 4;
+}
+
+message CallSessionSnapshot {
+  bytes call_id = 1;
+  bytes room_id = 2;
+  CallTopology topology = 3;
+  bytes caller_user_id = 4;
+  CallKind initial_kind = 5;
+  CallKind current_kind = 6;
+  CallState state = 7;
+  int64 ring_deadline_ms = 8;
+  optional int64 connected_at_ms = 9;
+  repeated CallParticipantSnapshot participants = 10;
+}
+
+message CallCreate {
+  bytes client_call_id = 1;
+  bytes room_id = 2;
+  CallKind kind = 3;
+}
+
+message CallCreated {
+  bytes call_id = 1;
+  bytes room_id = 2;
+  CallTopology topology = 3;
+  CallKind kind = 4;
+  CallState state = 5;
+  int64 ring_deadline_ms = 6;
+  bool merged_from_glare = 7;
+  optional CallMediaGrant media_grant = 8;
+  bytes peer_user_id = 9;
+}
+
+message CallIncoming {
+  bytes call_id = 1;
+  bytes room_id = 2;
+  CallTopology topology = 3;
+  bytes caller_user_id = 4;
+  CallKind kind = 5;
+  int64 ring_deadline_ms = 6;
+  int64 server_created_at_ms = 7;
+}
+
+message CallAccept {
+  bytes call_id = 1;
+}
+
+message CallAccepted {
+  bytes call_id = 1;
+  bytes room_id = 2;
+  CallKind kind = 3;
+  bytes accepted_by_user_id = 4;
+  bytes accepted_device_id = 5;
+  CallMediaGrant media_grant = 6;
+}
+
+message CallReject {
+  bytes call_id = 1;
+}
+
+message CallCancel {
+  bytes call_id = 1;
+}
+
+message CallHangup {
+  bytes call_id = 1;
+}
+
+message CallEnded {
+  bytes call_id = 1;
+  bytes room_id = 2;
+  CallEndReason reason = 3;
+  uint64 duration_ms = 4;
+  optional bytes ended_by_user_id = 5;
+  int64 ended_at_ms = 6;
+}
+
+message CallDismissed {
+  bytes call_id = 1;
+  bytes room_id = 2;
+  CallEndReason reason = 3;
+  optional bytes handled_by_device_id = 4;
+}
+
+message CallMediaUpgradeRequest {
+  bytes call_id = 1;
+  CallKind target_kind = 2;
+}
+
+message CallMediaUpgradeRequested {
+  bytes call_id = 1;
+  bytes requester_user_id = 2;
+  CallKind target_kind = 3;
+  int64 expires_at_ms = 4;
+}
+
+message CallMediaUpgradeRespond {
+  bytes call_id = 1;
+  bool accepted = 2;
+}
+
+message CallMediaUpgradeResponded {
+  bytes call_id = 1;
+  bytes responder_user_id = 2;
+  bool accepted = 3;
+  CallKind current_kind = 4;
+}
+
+message CallMediaDowngrade {
+  bytes call_id = 1;
+  CallKind target_kind = 2;
+}
+
+message CallMediaDowngraded {
+  bytes call_id = 1;
+  bytes actor_user_id = 2;
+  CallKind current_kind = 3;
+}
+
+message CallRenewMediaGrant {
+  bytes call_id = 1;
+}
+
+message CallMediaGrantRenewed {
+  bytes call_id = 1;
+  CallMediaGrant media_grant = 2;
+}
+
+message CallSyncActive {}
+
+message CallActiveState {
+  optional CallSessionSnapshot active_call = 1;
+  optional CallMediaGrant media_grant = 2;
+}

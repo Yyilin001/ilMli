@@ -1,0 +1,15 @@
+name: im_message_search
+description: Account-isolated SQLite WAL + FTS5 grapheme substring search aligned with Swift MessageSubstringSearch.
+version: 0.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  characters: ^1.4.0
+  sqlite3: ^2.9.0
+
+dev_dependencies:
+  test: ^1.25.0

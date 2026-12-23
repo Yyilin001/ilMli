@@ -1,0 +1,14 @@
+{
+  "swiftVersion": "6.4.2",
+  "sdk": "im-resource-swift642-jammy-x86_64",
+  "triple": "x86_64-unknown-linux-gnu",
+  "generatorRepository": "https://github.com/swiftlang/swift-sdk-generator.git",
+  "generatorRevision": "bac62b856ac8bcbdc4fc515bc4b4a538043aa242",
+  "runtimeBase": "swift:6.4.2-jammy@sha256:18a1cdd3e55ee32b0b3e1a15f12a4e1320b67544e542ed96c907629e5e434144",
+  "sdkRootRelativePath": "im-resource-swift642-jammy-x86_64/x86_64-unknown-linux-gnu/ubuntu-jammy.sdk",
+  "runtimeLibrarySHA256": {
+    "usr/lib/swift/linux/libswiftCore.so": "e6b81a05a009e9c1f8e19ee0f198a5f6666d8e01f3fb475f6db2136bb7d67cfa",
+    "usr/lib/swift/linux/libswiftDistributed.so": "452a45d15158a715c7fce2d58a563151b38961e8a147542d09f6a31b0334e61e",
+    "usr/lib/swift/linux/libFoundation.so": "ab2be27b73f55f1d13e0756c8cdd39920d5ae3779d3921b595e9b2aab348269b"
+  }
+}

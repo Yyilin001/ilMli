@@ -1,0 +1,58 @@
+import SwiftUI
+
+struct FriendPickerView: View {
+    @State private var friendPickerPath = NavigationPath()
+
+    @Bindable var store: ContactsStore
+    var maximumSelection = 50
+    var excludedUserIDs: Set<String> = []
+    let onSelect: ([String]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var selected: Set<String> = []
+    @State private var selectedHandles: [String: String] = [:]
+    @State private var pageID = UUID()
+    var body: some View {
+        NavigationStack(path: $friendPickerPath) {
+            let candidates = store.friends(matching: query).filter { !excludedUserIDs.contains($0.id) }
+            VStack(spacing: 0) {
+                #if os(macOS)
+                MacSidebarSearchBar(
+                    text: $query,
+                    prompt: "搜索好友",
+                    identifier: "im.friend-picker.search",
+                    backgroundColor: PlatformSystemColors.systemGroupedBackground,
+                    listensForGlobalShortcut: false
+                )
+                #endif
+                PlatformGroupedList {
+                    if candidates.isEmpty { Text("没有可选择的好友").foregroundStyle(.secondary) }
+                    ForEach(candidates) { friend in
+                        Button {
+                            guard let handle = friend.handle else { return }
+                            if selected.contains(friend.id) { selected.remove(friend.id); selectedHandles[friend.id] = nil }
+                            else if selected.count < maximumSelection { selected.insert(friend.id); selectedHandles[friend.id] = handle }
+                        } label: {
+                            HStack {
+                                ContactRow(item: friend)
+                                Spacer()
+                                Image(systemName: selected.contains(friend.id) ? "checkmark.circle.fill" : "circle")
+                            }
+                        }.buttonStyle(PlatformListRowButtonStyle()).disabled(friend.handle == nil)
+                            .accessibilityIdentifier("im.friend-picker.\(friend.id)")
+                    }
+                }
+                .groupedPageSurface()
+            }
+            #if os(iOS)
+            .platformSearchable(text: $query, prompt: "搜索好友")
+            #endif
+            .platformSheetHeader("选择好友") {
+                Button("取消") { dismiss() }
+            } trailing: {
+                Button("选择（\(selected.count)）") { onSelect(selected.sorted().compactMap { selectedHandles[$0] }); dismiss() }
+                    .disabled(selected.isEmpty)
+            }
+        }.authorPresentationPage(context: .list(pageID))
+    }
+}

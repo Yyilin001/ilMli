@@ -1,0 +1,8 @@
+# 复制为 compose-im/local.properties（已由 .gitignore 忽略，不会提交到 Git）
+# Android SDK 路径通常由 Android Studio 自动写入，或通过 ANDROID_HOME 环境变量提供：
+# sdk.dir=/Users/yourname/Library/Android/sdk
+
+# IM 服务端地址覆盖（命令行 -P 参数优先级高于本文件）
+IM_ACCOUNT_BASE_URL=https://im.example.com
+IM_GATEWAY_HOST=gateway.im.example.com
+IM_GATEWAY_PORT=7443

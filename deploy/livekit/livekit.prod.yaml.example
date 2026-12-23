@@ -1,0 +1,32 @@
+# LiveKit Server 正式域名生产配置示例
+# 配合 Nginx（rtc.yourdomain.com -> 127.0.0.1:7880；turn.yourdomain.com:443 SNI -> 127.0.0.1:5349）
+
+port: 7880
+bind_addresses:
+  - "127.0.0.1"
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50200
+  use_external_ip: true
+
+keys:
+  im_prod_key: "REPLACE_WITH_PRODUCTION_LIVEKIT_API_SECRET"
+
+turn:
+  enabled: true
+  domain: "turn.yourdomain.com"
+  tls_port: 5349
+  udp_port: 3478
+  external_tls: true
+
+room:
+  empty_timeout: 30
+  departure_timeout: 25
+  auto_create: false
+
+webhook:
+  api_key: "im_prod_key"
+  urls:
+    - "http://127.0.0.1:9100/internal/livekit/webhook"

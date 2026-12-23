@@ -1,0 +1,9 @@
+services:
+  livekit:
+    image: livekit/livekit-server:v1.8
+    container_name: im-livekit
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    command: --config /etc/livekit.yaml

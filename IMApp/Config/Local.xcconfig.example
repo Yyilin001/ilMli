@@ -1,0 +1,11 @@
+// 本地私有构建覆盖模板：复制为同目录 Local.xcconfig（已被 .gitignore 忽略）即可生效，无需修改 project.pbxproj。
+// 注意：.xcconfig 中 // 会被解析为注释，HTTPS 地址必须写成 https:/$()/host 形式。
+
+// 真机签名 Team ID（在 Apple Developer 后台查看，模拟器运行可留空）
+// DEVELOPMENT_TEAM = YOUR_APPLE_TEAM_ID
+
+// 自定义调试或测试服务端地址
+// IM_ACCOUNT_BASE_URL = https:/$()/im.yourdomain.com
+// IM_GATEWAY_HOST = im.yourdomain.com
+// IM_GATEWAY_PORT = 7443
+// IM_PUSH_ENVIRONMENT = development

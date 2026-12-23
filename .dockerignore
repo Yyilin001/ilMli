@@ -1,0 +1,11 @@
+.git
+.DS_Store
+**/.DS_Store
+**/.build
+**/.build-*
+**/.swiftpm
+**/.env
+**/.env.*
+!**/.env.example
+**/local-ca/
+**/local/tmp/

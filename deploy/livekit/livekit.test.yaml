@@ -1,0 +1,32 @@
+# LiveKit Server 裸 IP 测试配置模板
+# 使用前请将 YOUR_SERVER_PUBLIC_IP 与 LIVEKIT_API_SECRET 替换为实际公网 IP 和高强度随机密钥，
+# 并与 IMServer 的 IM_LIVEKIT_API_SECRET 保持一致。
+
+port: 7880
+bind_addresses:
+  - "0.0.0.0"
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50200
+  use_external_ip: true
+  node_ip: "YOUR_SERVER_PUBLIC_IP"
+
+keys:
+  im_dev_key: "REPLACE_WITH_STRONG_LIVEKIT_API_SECRET"
+
+turn:
+  enabled: true
+  udp_port: 3478
+  external_tls: false
+
+room:
+  empty_timeout: 30
+  departure_timeout: 25
+  auto_create: false
+
+webhook:
+  api_key: "im_dev_key"
+  urls:
+    - "http://127.0.0.1:9100/internal/livekit/webhook"

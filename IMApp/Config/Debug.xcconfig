@@ -1,0 +1,10 @@
+#include "Base.xcconfig"
+
+// Debug 默认指向本地开发服务端；真机/远端联调请复制 Local.xcconfig.example 为 Local.xcconfig 并覆写。
+// 注意：.xcconfig 中双斜杠会被当作注释，URL 需使用 https:/$()/... 写法。
+IM_ACCOUNT_BASE_URL = https:/$()/localhost
+IM_GATEWAY_HOST = localhost
+IM_GATEWAY_PORT = 7443
+IM_PUSH_ENVIRONMENT = development
+
+#include? "Local.xcconfig"

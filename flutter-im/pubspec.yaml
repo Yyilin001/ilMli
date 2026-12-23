@@ -1,0 +1,18 @@
+name: im_flutter_workspace
+description: Layered Flutter client workspace (Android + iOS) aligned with Protocol/ and IMCore.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/im_chat_list
+  - packages/im_core
+  - packages/im_protocol
+  - packages/im_client_kit
+  - packages/im_compression
+  - packages/im_thumbhash
+  - packages/im_media_range
+  - packages/im_message_search
+  - packages/im_progressive_reveal
+  - app
